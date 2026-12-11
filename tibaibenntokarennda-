@@ -1,0 +1,1975 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>千葉イベントカレンダー</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        /* Tailwind CSS カスタム設定 */
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'custom-orange': '#FF6600',
+                    },
+                    fontFamily: {
+                        'hachi': ['"Hachi Maru Pop"', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* Google Fonts 読み込み */
+        @import url('https://fonts.googleapis.com/css2?family=Hachi+Maru+Pop&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+        body {
+            font-family: 'Hachi Maru Pop', 'Inter', sans-serif;
+            background-color: #FFFFFF;
+            color: #333;
+        }
+
+        /* 横スクロールチップバー用（スクロールバー非表示） */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* 横スクロール右端のフェード演出（続きがあることを直感的に伝える） */
+        .scroll-fade-wrapper {
+            position: relative;
+        }
+        .scroll-fade-wrapper::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 28px;
+            height: 100%;
+            background: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.96));
+            pointer-events: none;
+        }
+
+        /* カレンダーの基本スタイル */
+        .calendar-month {
+            margin-bottom: 1rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.75rem;
+            overflow-x: auto;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+            background-color: #fff;
+        }
+        .calendar-weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            font-weight: 600;
+            color: #4a5568;
+            border-bottom: 1px solid #edf2f7;
+            padding: 0.5rem 0;
+            background-color: #f7fafc;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            border-top: 1px solid #edf2f7;
+        }
+        .calendar-day {
+            min-height: 100px;
+            border: 1px solid #edf2f7;
+            padding: 0.5rem;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            overflow: hidden;
+        }
+
+        @media (max-width: 640px) {
+            .calendar-day {
+                min-height: 72px;
+                padding: 0.25rem;
+            }
+            .day-number {
+                font-size: 0.85rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .calendar-day {
+                min-height: 56px;
+                padding: 0.15rem;
+            }
+            .day-number {
+                font-size: 0.75rem;
+            }
+            .calendar-day .event-item {
+                font-size: 0.65rem;
+                padding: 0.1rem 0.25rem;
+            }
+        }
+
+        /* カレンダー内のイベントアイテム */
+        .calendar-day .event-item {
+            background-color: #FFFDD0;
+            border-radius: 9999px;
+            padding: 0.25rem 0.65rem;
+            margin-bottom: 0.2rem;
+            text-align: left;
+            display: inline-block;
+            max-width: 100%;
+            color: #2d3748;
+            word-wrap: break-word;
+            line-height: 1.25;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .calendar-day .event-item:hover {
+            background-color: #fbbf24;
+            color: #7c2d12;
+        }
+
+        /* リスト・検索カード共通ホバー演出 */
+        .event-card-interactive {
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .event-card-interactive:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 18px -4px rgba(255, 102, 0, 0.14);
+            border-color: #FF6600;
+        }
+
+        /* ポップアップ（モーダル）のスタイル */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+        }
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 1.25rem;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
+            width: 94%;
+            max-width: 460px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            transform: translateY(16px);
+            transition: transform 0.25s ease;
+        }
+        .modal-overlay.show .modal-content {
+            transform: translateY(0);
+        }
+        .modal-close-button {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            width: 2rem;
+            height: 2rem;
+            border-radius: 9999px;
+            background-color: #fff7ed;
+            border: 1px solid #fed7aa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            line-height: 1;
+            cursor: pointer;
+            color: #FF6600;
+            transition: background-color 0.2s ease, color 0.2s ease;
+            z-index: 10;
+        }
+        .modal-close-button:hover {
+            background-color: #FF6600;
+            color: #ffffff;
+        }
+
+        @media (max-width: 640px) {
+            .modal-content {
+                padding: 1.15rem;
+                width: 95%;
+            }
+        }
+
+        /* ページネーションのドットスタイル */
+        .pagination-dot {
+            width: 11px;
+            height: 11px;
+            background-color: #d1d5db;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+        }
+        .pagination-dot:hover {
+            transform: scale(1.2);
+        }
+        .pagination-dot.active {
+            background-color: #FF6600;
+            transform: scale(1.25);
+        }
+
+        /* ナビゲーションのアクティブスタイル */
+        .nav-active-green {
+            color: #16a34a;
+            background-color: #f0fdf4;
+            border-radius: 9999px;
+            padding: 0.5rem 0.75rem;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <!-- ヘッダーセクション -->
+    <header class="w-full py-3 sm:py-4 flex justify-center items-center bg-amber-50 shadow-sm sticky top-0 z-40">
+        <div class="w-full max-w-6xl flex justify-between items-center px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center gap-2">
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-custom-orange text-white font-bold text-sm shadow-sm">千</span>
+                <div class="flex flex-col">
+                    <span class="text-sm sm:text-lg font-bold text-custom-orange font-hachi leading-tight">Chiba Event Calendar</span>
+                    <span class="text-[11px] sm:text-xs text-gray-500">千葉のイベント情報</span>
+                </div>
+            </div>
+            <nav class="flex space-x-1 sm:space-x-4 text-xs sm:text-base">
+                <a href="saikyou.html" id="navHome" class="text-gray-700 hover:text-indigo-700 font-semibold transition duration-300 py-2 px-2.5 sm:px-3 rounded-full hover:bg-indigo-50">ホーム</a>
+                <a href="betupe-zi.html" id="navSubmit" class="text-gray-700 hover:text-indigo-700 font-semibold transition duration-300 py-2 px-2.5 sm:px-3 rounded-full hover:bg-indigo-50">イベントを掲載したい方</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- メインコンテンツラッパー -->
+    <div class="min-h-screen flex flex-col items-center px-3 py-4 sm:p-6 lg:p-8">
+        <!-- タイトルセクション（スマホファーストビュー確保のためコンパクト化） -->
+        <section class="w-full max-w-6xl text-center mb-4 sm:mb-7">
+            <h2 class="text-xl sm:text-4xl font-extrabold text-custom-orange mb-1.5 sm:mb-4 tracking-tight">Chiba Event Calendar</h2>
+            <div class="w-full flex justify-center items-center my-1.5 sm:my-4">
+                <hr class="border-t-2 sm:border-t-4 border-green-500 w-1/6 rounded-full mx-2.5 opacity-75">
+                <p class="text-base sm:text-2xl font-bold text-custom-orange whitespace-nowrap">千葉のイベント情報カレンダー</p>
+                <hr class="border-t-2 sm:border-t-4 border-green-500 w-1/6 rounded-full mx-2.5 opacity-75">
+            </div>
+            <!-- データソース通知バッジ -->
+            <div id="dataSourceNotice" class="hidden inline-flex items-center gap-1.5 bg-amber-100 text-amber-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-amber-300 mt-1">
+                <span>テストデータ表示中（10件）</span>
+            </div>
+        </section>
+
+        <!-- メイン機能コンテナ（検索フィルター ＋ リスト・カレンダー統合セクション） -->
+        <section id="mainContentSection" class="w-full max-w-6xl p-3 sm:p-7 mb-10 bg-custom-orange bg-opacity-10 rounded-2xl border border-custom-orange border-opacity-40 space-y-3 sm:space-y-4">
+
+            <!-- ========================================== -->
+            <!-- 1. 上部：検索＆絞り込みフィルター（ファーストビュー最適化） -->
+            <!-- ========================================== -->
+            <div class="bg-white rounded-2xl p-3 sm:p-5 border border-orange-200 shadow-sm space-y-3">
+                <!-- キーワード検索バー（16px固定でiOS自動ズーム防止） -->
+                <div class="flex items-center gap-2">
+                    <div class="relative flex-1">
+                        <span class="absolute inset-y-0 left-3 flex items-center text-gray-400 pointer-events-none" aria-hidden="true">
+                            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                        </span>
+                        <input
+                            type="text"
+                            id="searchInput"
+                            placeholder="キーワード検索（例：千葉市 グルメ）"
+                            class="w-full pl-9 pr-8 py-2 text-base border border-orange-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-custom-orange focus:border-transparent text-gray-800 placeholder-gray-400"
+                        >
+                        <button
+                            id="clearInputBtn"
+                            type="button"
+                            aria-label="キーワードを消去"
+                            class="hidden absolute inset-y-0 right-2 flex items-center justify-center w-6 h-6 my-auto rounded-full bg-gray-200 text-gray-600 hover:bg-gray-300 text-sm font-bold"
+                        >&times;</button>
+                    </div>
+                    <button
+                        id="searchButton"
+                        type="button"
+                        class="bg-custom-orange hover:bg-opacity-90 active:scale-95 text-white font-bold py-2 px-4 sm:px-5 rounded-xl shadow-sm transition duration-150 shrink-0 text-sm sm:text-base"
+                    >検索</button>
+                </div>
+
+                <!-- クイック日程バー（今週末ワンタップ絞り込み） -->
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                    <span class="text-[11px] font-bold text-gray-500 shrink-0">日程：</span>
+                    <button
+                        id="thisWeekendChip"
+                        type="button"
+                        aria-pressed="false"
+                        class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-orange-300 bg-orange-50 text-custom-orange hover:bg-orange-100 cursor-pointer select-none flex items-center gap-1"
+                    >
+                        <span>今週末（土日）</span>
+                        <span id="thisWeekendRangeLabel" class="text-[11px] font-normal opacity-85"></span>
+                    </button>
+                </div>
+
+                <!-- エリアチップ（単一選択・横スクロール＋右端フェード） -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-bold text-gray-500">エリア</span>
+                    </div>
+                    <div class="scroll-fade-wrapper">
+                        <div id="areaChipsContainer" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-6 pb-0.5" role="group" aria-label="エリア選択"></div>
+                    </div>
+                </div>
+
+                <!-- カテゴリチップ（複数選択 OR検索・横スクロール＋右端フェード） -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-bold text-gray-500">目的・誰と <span class="text-custom-orange font-normal">（複数選択OK）</span></span>
+                    </div>
+                    <div class="scroll-fade-wrapper">
+                        <div id="categoryChipsContainer" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-6 pb-0.5" role="group" aria-label="カテゴリ複数選択"></div>
+                    </div>
+                </div>
+
+                <!-- 詳細フィルター開閉バー ＋ 条件クリア（月・屋内外を収納してファーストビュー確保） -->
+                <div class="pt-2 border-t border-orange-100 flex items-center justify-between gap-2">
+                    <button
+                        id="toggleDetailFilterBtn"
+                        type="button"
+                        aria-expanded="false"
+                        aria-controls="detailFilterPanel"
+                        class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-gray-700 hover:text-custom-orange py-1 px-1.5 rounded-lg transition"
+                    >
+                        <span id="detailFilterIcon" class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-custom-orange text-white text-xs font-bold leading-none">+</span>
+                        <span>開催月・屋内外でさらに絞り込む</span>
+                        <span id="detailActiveCountBadge" class="hidden bg-custom-orange text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full"></span>
+                    </button>
+                    <button
+                        id="clearSearchButton"
+                        type="button"
+                        class="text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 px-2.5 py-1 rounded-lg transition shrink-0"
+                    >条件リセット</button>
+                </div>
+
+                <!-- アコーディオン詳細パネル（開催月複数チップ ＋ 屋内外チップ） -->
+                <div id="detailFilterPanel" class="hidden pt-2.5 border-t border-dashed border-orange-100 space-y-3">
+                    <!-- 開催月チップ（リスト表示時のみ表示・複数選択 OR検索） -->
+                    <div id="monthChipsRow">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-bold text-gray-500">開催月 <span class="text-custom-orange font-normal">（複数選択OK）</span></span>
+                            <span id="listActiveMonthBadge" class="text-[11px] font-bold text-custom-orange">すべて選択中</span>
+                        </div>
+                        <div class="scroll-fade-wrapper">
+                            <div id="listMonthChipsContainer" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-6 pb-0.5" role="group" aria-label="開催月の複数選択"></div>
+                        </div>
+                    </div>
+
+                    <!-- 開催場所（屋内外）チップ -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-bold text-gray-500">開催場所（屋内・屋外）</span>
+                        </div>
+                        <div id="locationChipsContainer" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" role="group" aria-label="開催場所の選択"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- 2. 中段：ステータス＆表示切替コントロールバー -->
+            <!-- ========================================== -->
+            <div class="bg-white rounded-2xl px-3.5 py-3 sm:px-5 sm:py-3.5 border border-orange-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <!-- 左側：該当件数 ＋ 終了済みを隠すスイッチ -->
+                <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+                    <div class="text-sm sm:text-base font-bold text-gray-800">
+                        該当：<span id="searchResultCount" class="text-custom-orange text-lg sm:text-xl">0</span>件
+                        <span id="searchModeLabel" class="ml-1 text-xs font-normal text-gray-500"></span>
+                    </div>
+                    <label for="hidePastEventsToggle" class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <span class="text-xs sm:text-sm font-semibold text-gray-600">終了済みを隠す</span>
+                        <span class="relative inline-block w-11 h-6">
+                            <input type="checkbox" id="hidePastEventsToggle" class="sr-only peer" checked>
+                            <span class="block w-11 h-6 rounded-full bg-gray-300 peer-checked:bg-custom-orange transition duration-200"></span>
+                            <span class="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200 peer-checked:translate-x-5"></span>
+                        </span>
+                    </label>
+                </div>
+
+                <!-- 右側：リスト表示 / カレンダー表示 切り替えピルタブ -->
+                <div class="inline-flex rounded-full bg-orange-50 p-1 border border-custom-orange shadow-sm ml-auto sm:ml-0" role="group" aria-label="表示形式の切り替え">
+                    <button id="listViewBtn" type="button" aria-pressed="true" class="px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-custom-orange text-white transition duration-200 flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                        <span>リスト表示</span>
+                    </button>
+                    <button id="calendarViewBtn" type="button" aria-pressed="false" class="px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-transparent text-custom-orange hover:bg-orange-100 transition duration-200 flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                        <span>カレンダー表示</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- 3. 下段：メイン表示エリア（リスト表示 ／ カレンダー表示） -->
+            <!-- ========================================== -->
+            <div class="bg-white p-3.5 sm:p-6 rounded-2xl border border-custom-orange border-opacity-40 shadow-sm">
+                <!-- カレンダー表示時のみ表示される月移動ナビゲーション -->
+                <div id="calendarModeHeader" class="hidden flex flex-col sm:flex-row justify-between items-center gap-2 mb-4 pb-3 border-b border-orange-100">
+                    <div class="flex items-center justify-between w-full sm:w-auto gap-3">
+                        <button id="prevMonth" type="button" class="bg-custom-orange hover:bg-opacity-90 text-white font-bold py-1.5 px-3.5 rounded-full shadow-sm transition duration-200 text-xs sm:text-sm">
+                            &lt; 前の月
+                        </button>
+                        <h4 id="currentMonthYear" class="text-lg sm:text-xl font-bold text-custom-orange"></h4>
+                        <button id="nextMonth" type="button" class="bg-custom-orange hover:bg-opacity-90 text-white font-bold py-1.5 px-3.5 rounded-full shadow-sm transition duration-200 text-xs sm:text-sm">
+                            次の月 &gt;
+                        </button>
+                    </div>
+                    <p id="calendarMonthCountHint" class="text-xs text-gray-500 font-semibold"></p>
+                </div>
+
+                <!-- リスト表示コンテナ（スマホ初期表示・2列グリッドPC対応） -->
+                <div id="event-list-wrapper">
+                    <div id="event-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        <p class="text-gray-500 text-center text-base sm:text-lg font-medium py-8 col-span-full">イベントデータを読み込み中...</p>
+                    </div>
+
+                    <!-- ページネーションコントロール -->
+                    <div id="paginationControls" class="hidden flex-col items-center space-y-3 mt-6 pt-4 border-t border-orange-100">
+                        <div class="flex justify-center items-center space-x-3">
+                            <button id="prevPageButton" type="button" class="bg-custom-orange hover:bg-opacity-90 disabled:opacity-40 disabled:pointer-events-none text-white font-bold py-2 px-4 rounded-full shadow-sm transition duration-200 text-xs sm:text-sm" disabled>&lt; 前へ</button>
+                            <div id="paginationDots" class="flex flex-wrap justify-center gap-2"></div>
+                            <button id="nextPageButton" type="button" class="bg-custom-orange hover:bg-opacity-90 disabled:opacity-40 disabled:pointer-events-none text-white font-bold py-2 px-4 rounded-full shadow-sm transition duration-200 text-xs sm:text-sm" disabled>次へ &gt;</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- カレンダー表示コンテナ（PC初期表示） -->
+                <div id="event-calendar" class="hidden min-h-80">
+                    <p class="text-gray-500 text-center text-xl font-medium py-8">イベントデータを読み込み中...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- サイト紹介セクション -->
+        <section class="w-full max-w-6xl p-4 sm:p-6 mb-8">
+            <h3 class="text-xl sm:text-3xl font-bold text-custom-orange mb-3 text-center">私たちのサイトについて</h3>
+            <p class="text-sm sm:text-lg leading-relaxed text-custom-orange text-center font-medium">
+                ちばイベントカレンダーは、<br>千葉の様々なイベントがすぐわかります。<br>ぜひ行きたいイベントを見つけてください。
+            </p>
+        </section>
+
+        <!-- フッターセクション -->
+        <footer class="w-full max-w-6xl bg-gray-900 text-white shadow-xl rounded-2xl p-5 text-center mt-4 mb-4">
+            <p class="mb-2 text-sm sm:text-base">&copy; <span id="copyrightYear">2026</span> 千葉イベントカレンダー. All rights reserved.</p>
+            <div class="flex justify-center space-x-6 text-xs sm:text-sm">
+                <a href="#" class="text-gray-400 hover:text-white transition duration-300 hover:underline">プライバシーポリシー</a>
+                <a href="#" class="text-gray-400 hover:text-white transition duration-300 hover:underline">利用規約</a>
+            </div>
+        </footer>
+    </div>
+
+    <!-- イベント詳細ポップアップ（スプシ設計図ベース・サイトカラー統一デザイン） -->
+    <div id="eventModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalEventTitle">
+        <div class="modal-content text-left">
+            <button class="modal-close-button" id="closeModal" type="button" aria-label="閉じる">&times;</button>
+
+            <!-- 1. イベントタイトル -->
+            <div class="pr-8 mb-2.5">
+                <h3 id="modalEventTitle" class="text-lg sm:text-xl font-extrabold text-custom-orange leading-snug"></h3>
+            </div>
+
+            <!-- 2. 左：地域名チップ ｜ 中央：サブタイトル ｜ 右：屋内/屋外チップ -->
+            <div class="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-orange-100">
+                <span id="modalEventAreaChip" class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-custom-orange text-white shadow-sm"></span>
+                <p id="modalEventSubtitle" class="flex-1 text-center text-xs sm:text-sm font-semibold text-gray-600 leading-snug line-clamp-2"></p>
+                <span id="modalEventLocationChip" class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-orange-50 text-custom-orange border border-orange-300"></span>
+            </div>
+
+            <!-- 3. 画像エリア（常時表示・タップで全画面拡大） -->
+            <div id="modalImageWrapper" class="mb-3">
+                <button id="modalImagePreviewBtn" type="button" class="group relative w-full overflow-hidden rounded-xl border border-orange-200 bg-orange-50/40 block focus:outline-none focus:ring-2 focus:ring-custom-orange" aria-label="画像を全画面で表示">
+                    <img id="modalInlineImage" src="" alt="イベントイメージ" class="w-full h-48 sm:h-56 object-cover transition-transform duration-300 group-hover:scale-105">
+                    <span class="absolute bottom-2 right-2 bg-black/65 text-white text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 backdrop-blur-xs">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                        タップで拡大
+                    </span>
+                </button>
+            </div>
+
+            <!-- 4. 日時バー -->
+            <div class="bg-orange-50 border border-orange-200 rounded-xl p-3 mb-2.5">
+                <div class="text-[11px] font-bold text-custom-orange mb-0.5">日時</div>
+                <p id="modalEventDateTimeRange" class="text-xs sm:text-sm font-bold text-gray-800 leading-relaxed"></p>
+            </div>
+
+            <!-- 5. アクセス（左）＆ 住所・会場（右） -->
+            <div class="grid grid-cols-12 gap-2 mb-2.5">
+                <div class="col-span-5 bg-amber-50/60 border border-orange-200 rounded-xl p-2.5">
+                    <div class="text-[11px] font-bold text-custom-orange mb-0.5">アクセス</div>
+                    <p id="modalEventAccessInfo" class="text-xs text-gray-700 leading-relaxed break-words"></p>
+                </div>
+                <div class="col-span-7 bg-amber-50/60 border border-orange-200 rounded-xl p-2.5">
+                    <div class="text-[11px] font-bold text-custom-orange mb-0.5">会場・住所</div>
+                    <p id="modalEventVenue" class="text-xs font-bold text-gray-800 leading-snug mb-0.5"></p>
+                    <p id="modalEventAddress" class="text-xs text-gray-600 leading-relaxed break-words"></p>
+                </div>
+            </div>
+
+            <!-- 6. イベント詳細（補足） -->
+            <div class="bg-white border border-orange-200 rounded-xl p-3 mb-2.5">
+                <div class="text-[11px] font-bold text-custom-orange mb-1">イベント詳細（補足）</div>
+                <p id="modalEventSupplement" class="text-xs sm:text-sm text-gray-700 leading-relaxed whitespace-pre-line"></p>
+            </div>
+
+            <!-- 7. 予備枠（予備日・おすすめ対象など） -->
+            <div id="modalReserveBox" class="bg-orange-50/50 border border-dashed border-orange-300 rounded-xl p-2.5 mb-3.5">
+                <div class="text-[11px] font-bold text-custom-orange mb-0.5">予備日・その他</div>
+                <p id="modalEventReserveDate" class="text-xs text-gray-700 leading-relaxed"></p>
+                <div id="modalEventRecommendedTags" class="flex flex-wrap gap-1 mt-1.5"></div>
+            </div>
+
+            <!-- 8. 下部アクションボタン（上段中央：公式サイト ／ 下段左右：共有・Googleマップ） -->
+            <div class="space-y-2 pt-1">
+                <!-- 上段中央：公式サイト -->
+                <div class="flex justify-center">
+                    <a id="modalOfficialSiteBtn" href="#" target="_blank" rel="noopener noreferrer" class="w-4/5 sm:w-2/3 py-2.5 px-4 rounded-xl bg-custom-orange hover:bg-opacity-90 active:scale-95 text-white font-bold text-xs sm:text-sm text-center shadow-sm transition flex items-center justify-center gap-1.5">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                        <span>公式サイト</span>
+                    </a>
+                </div>
+
+                <!-- 下段左右：共有 ＆ Googleマップ -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="modalShareBtn" type="button" class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 active:scale-95 text-custom-orange border border-orange-300 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
+                        <span id="modalShareBtnLabel">共有</span>
+                    </button>
+
+                    <a id="modalGoogleMapBtn" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-white hover:bg-orange-50 active:scale-95 text-gray-800 border border-orange-300 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+                        <svg class="w-4 h-4 text-custom-orange shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        <span>Googleマップ</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 画像表示ポップアップ -->
+    <div id="imageDisplayModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="イベント画像プレビュー">
+        <div class="modal-content !p-0 flex items-center justify-center w-full h-full">
+            <button class="modal-close-button" id="closeImageModal" type="button" aria-label="画像を閉じる">&times;</button>
+            <img id="modalImageContent" src="" alt="イベント画像" class="w-full h-full object-contain rounded-lg">
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 動作確認用テストデータ（GAS未接続・プレビュー時フォールバック用）
+        // ==========================================
+        const SAMPLE_TEST_EVENTS = [
+            {
+                'タイトル': '第12回 千葉みなとクリスマスマーケット',
+                'サブタイトル': '海辺のイルミネーションと絶品キッチンカー大集合！',
+                '住所': '千葉県千葉市中央区中央港1-20-1',
+                '会場アクセス': 'JR京葉線・千葉都市モノレール「千葉みなと駅」徒歩7分',
+                '日時': '2026-12-15T10:00:00',
+                '終了日時': '2026-12-15T20:00:00',
+                '予備日': '雨天決行・荒天中止',
+                '補足': '屋外イベント。キッチンカー25台出店、雑貨ワークショップや音楽ライブも同時開催。お子様連れの家族でも一日中楽しめます。',
+                'イベントホームページ': 'https://example.com/chibaminato-xmas',
+                'おすすめ': 'お子様連れの家族、美味しい食べ物を食べたい',
+                '会場': '千葉みなとケーズハーバー周辺広場（屋外）',
+                'エリア': '湾岸',
+                '画像': 'https://placehold.co/800x500/FF6600/FFFFFF?text=Chiba+Minato+Xmas+Market'
+            },
+            {
+                'タイトル': 'かしわクラフト＆フードマルシェ 2026',
+                'サブタイトル': '東葛地域のハンドメイド作家と地元グルメが集結',
+                '住所': '千葉県柏市若柴175',
+                '会場アクセス': 'つくばエクスプレス「柏の葉キャンパス駅」すぐ',
+                '日時': '2026-12-19T11:00:00',
+                '終了日時': '2026-12-19T17:00:00',
+                '予備日': 'なし',
+                '補足': '屋内・屋外併用。キャンドル作りや革小物ワークショップなど作る体験が充実。一人で気軽に来れるカフェブースも多数。',
+                'イベントホームページ': 'https://example.com/kashiwa-marche',
+                'おすすめ': 'ワークショップなど作る体験が出来る、一人で気軽に来れる',
+                '会場': '柏の葉キャンパス駅前広場・屋内ホール',
+                'エリア': '東葛',
+                '画像': 'https://placehold.co/800x500/22C55E/FFFFFF?text=Kashiwa+Craft+Marche'
+            },
+            {
+                'タイトル': 'ふなばしファミリースポーツフェスタ',
+                'サブタイトル': 'トップアスリートと一緒に体を動かそう！',
+                '住所': '千葉県船橋市習志野台7-5-1',
+                '会場アクセス': '東葉高速鉄道「船橋日大前駅」徒歩8分',
+                '日時': '2026-12-20T09:30:00',
+                '終了日時': '2026-12-20T16:00:00',
+                '予備日': 'なし',
+                '補足': '屋内アリーナ開催のため雨天安心。有名アスリートによるトークショーや親子参加型の運動アクティビティ体験あり。',
+                'イベントホームページ': 'https://example.com/funabashi-sports',
+                'おすすめ': '運動を目的をしたアクティビティーを体験出来る、有名人や芸能人に会いたい方',
+                '会場': '船橋市総合体育館（船橋アリーナ・屋内）',
+                'エリア': '湾岸',
+                '画像': 'https://placehold.co/800x500/3B82F6/FFFFFF?text=Funabashi+Sports+Festa'
+            },
+            {
+                'タイトル': '千葉の歴史・観光オンライン魅力発信セミナー',
+                'サブタイトル': '自宅から参加できる千葉の隠れた名所トークイベント',
+                '住所': 'オンライン開催（全国どこからでも参加可）',
+                '会場アクセス': '申込後にZoom招待URLを送付',
+                '日時': '2026-12-24T13:00:00',
+                '終了日時': '2026-12-24T14:30:00',
+                '予備日': 'なし',
+                '補足': 'オンライン開催。カメラオフ・耳だけ参加もOK。一人で気軽に来れる週末の教養講座です。',
+                'イベントホームページ': 'https://example.com/chiba-online-seminar',
+                'おすすめ': '一人で気軽に来れる',
+                '会場': 'オンライン開催（Zoom）',
+                'エリア': 'オンライン開催',
+                '画像': 'https://placehold.co/800x500/8B5CF6/FFFFFF?text=Chiba+Online+Seminar'
+            },
+            {
+                'タイトル': '成田山門前 冬の甘味と伝統工芸体験会',
+                'サブタイトル': '新年の参拝前に楽しむ和菓子作りと食べ歩き',
+                '住所': '千葉県成田市花崎町828-11',
+                '会場アクセス': 'JR「成田駅」・京成「京成成田駅」徒歩5分',
+                '日時': '2026-12-27T10:30:00',
+                '終了日時': '2026-12-27T16:30:00',
+                '予備日': 'なし',
+                '補足': '屋内会場。老舗和菓子職人による練り切りワークショップと、北総地域の美味しい食べ物を味わえる試食会。',
+                'イベントホームページ': 'https://example.com/narita-wagashi',
+                'おすすめ': 'ワークショップなど作る体験が出来る、美味しい食べ物を食べたい',
+                '会場': 'なごみの米屋 文化ホール（屋内）',
+                'エリア': '北総',
+                '画像': 'https://placehold.co/800x500/F59E0B/FFFFFF?text=Narita+Wagashi+Experience'
+            },
+            {
+                'タイトル': '九十九里ビーチクリーン＆朝市マルシェ',
+                'サブタイトル': '太平洋の朝日を浴びて海辺ウォーク＆新鮮魚介グルメ',
+                '住所': '千葉県山武郡九十九里町片貝6928',
+                '会場アクセス': 'JR東金線「東金駅」よりバス20分',
+                '日時': '2027-01-10T08:30:00',
+                '終了日時': '2027-01-10T13:00:00',
+                '予備日': '2027-01-17',
+                '補足': '屋外開催。浜焼きやイワシ料理などのグルメ屋台と、砂浜ウォーキングアクティビティを開催。',
+                'イベントホームページ': 'https://example.com/kujukuri-asaichi',
+                'おすすめ': '美味しい食べ物を食べたい、運動を目的をしたアクティビティーを体験出来る',
+                '会場': '片貝中央海岸特設会場（屋外）',
+                'エリア': '九十九里',
+                '画像': 'https://placehold.co/800x500/06B6D4/FFFFFF?text=Kujukuri+Morning+Market'
+            },
+            {
+                'タイトル': '勝浦朝市 新春スペシャル＆ステージライブ',
+                'サブタイトル': '400年以上の歴史を持つ朝市で旬の海鮮と芸能人ゲストステージ',
+                '住所': '千葉県勝浦市浜勝浦',
+                '会場アクセス': 'JR外房線「勝浦駅」徒歩10分',
+                '日時': '2027-01-17T08:00:00',
+                '終了日時': '2027-01-17T14:00:00',
+                '予備日': 'なし',
+                '補足': '屋外開催。千葉県出身タレントによるトークライブや地元グルメの振る舞い鍋を実施します。',
+                'イベントホームページ': 'https://example.com/katsuura-shinshun',
+                'おすすめ': '有名人や芸能人に会いたい方、美味しい食べ物を食べたい',
+                '会場': '勝浦朝市通り・特設ステージ（屋外）',
+                'エリア': '中房総',
+                '画像': 'https://placehold.co/800x500/EC4899/FFFFFF?text=Katsuura+Morning+Market'
+            },
+            {
+                'タイトル': '館山いちご狩り＆フラワーフェスティバル',
+                'サブタイトル': '一足早い南房総の春を家族みんなで満喫！',
+                '住所': '千葉県館山市大神宮589',
+                '会場アクセス': 'JR内房線「館山駅」よりバス25分',
+                '日時': '2027-01-24T10:00:00',
+                '終了日時': '2027-01-24T15:30:00',
+                '予備日': 'なし',
+                '補足': '屋内ハウス＆屋外花畑。お子様連れの家族に人気のいちご摘み体験と押し花キーホルダー作り教室。',
+                'イベントホームページ': 'https://example.com/tateyama-ichigo',
+                'おすすめ': 'お子様連れの家族、ワークショップなど作る体験が出来る',
+                '会場': '館山ファミリーパーク周辺（屋内・屋外）',
+                'エリア': '南房総',
+                '画像': 'https://placehold.co/800x500/EF4444/FFFFFF?text=Tateyama+Strawberry+Festa'
+            },
+            {
+                'タイトル': '幕張メッセ 冬のポップカルチャー＆アイドルフェス',
+                'サブタイトル': '話題のアーティスト・芸能人が多数出演する大型屋内フェス',
+                '住所': '千葉県千葉市美浜区中瀬2-1',
+                '会場アクセス': 'JR京葉線「海浜幕張駅」徒歩5分',
+                '日時': '2026-12-29T12:00:00',
+                '終了日時': '2026-12-29T20:30:00',
+                '予備日': 'なし',
+                '補足': '屋内展示ホール開催。サイン会やトークショー、限定フードエリアもあり一人で気軽に来れるイベントです。',
+                'イベントホームページ': 'https://example.com/makuhari-popfes',
+                'おすすめ': '有名人や芸能人に会いたい方、一人で気軽に来れる',
+                '会場': '幕張メッセ 国際展示場（屋内）',
+                'エリア': '湾岸',
+                '画像': 'https://placehold.co/800x500/6366F1/FFFFFF?text=Makuhari+Pop+Fes'
+            },
+            {
+                'タイトル': '養老渓谷 もみじまつり＆ハイキング',
+                'サブタイトル': '色鮮やかな紅葉と地元ジビエ・きのこ汁を楽しむ秋の催し',
+                '住所': '千葉県夷隅郡大多喜町葛藤',
+                '会場アクセス': '小湊鐵道「養老渓谷駅」徒歩15分',
+                '日時': '2026-11-22T09:30:00',
+                '終了日時': '2026-11-22T15:30:00',
+                '予備日': 'なし',
+                '補足': '屋外ハイキングイベント。紅葉ライトアップと地元グルメ屋台を実施しました。',
+                'イベントホームページ': 'https://example.com/yorokeikoku-momiji',
+                'おすすめ': '運動を目的をしたアクティビティーを体験出来る、美味しい食べ物を食べたい',
+                '会場': '養老渓谷公園周辺（屋外）',
+                'エリア': '中房総',
+                '画像': 'https://placehold.co/800x500/9CA3AF/FFFFFF?text=Yoro+Valley+Autumn+Festa'
+            }
+        ];
+
+        // ==========================================
+        // グローバル状態・定数定義
+        // ==========================================
+        let allEvents = [];
+        let filteredEvents = []; // 現在の検索＆チップフィルターを通過したイベント一覧
+        let currentCalendarDate = new Date(2026, 11, 1); // 基準月（2026年12月）
+        // スマホ（640px未満）はリスト表示、PC（640px以上）はカレンダー表示をデフォルトに設定
+        let currentViewMode = window.innerWidth < 640 ? 'list' : 'calendar';
+
+        // 統合検索フィルター状態
+        let currentSearchQuery = '';
+        let filterThisWeekendOnly = false; // 今週末（土日）ワンタップ絞り込み
+        let selectedArea = 'すべて';
+        let selectedCategories = new Set(); // 空の場合は「すべて」扱い（複数選択 OR 検索）
+        let selectedMonths = new Set(); // 空の場合は「すべて」扱い（リスト表示時の複数選択 OR 検索：0〜11）
+        let selectedLocationType = 'すべて'; // 'すべて' | '屋内' | '屋外'
+        let hidePastEvents = true;
+
+        const itemsPerPage = 6;
+        let currentPage = 1;
+
+        // 今週末（直近の土曜・日曜）の日付範囲を取得するヘルパー
+        // ※基準日が日曜日の場合は「その週末（前日の土曜〜当日日曜）」、それ以外は「次の土曜〜日曜」を返す
+        function getTargetWeekendRange(baseDate) {
+            const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+            const day = d.getDay(); // 0:日, 6:土
+            const saturday = new Date(d);
+            if (day === 0) {
+                saturday.setDate(d.getDate() - 1);
+            } else {
+                saturday.setDate(d.getDate() + (6 - day));
+            }
+            saturday.setHours(0, 0, 0, 0);
+
+            const sunday = new Date(saturday);
+            sunday.setDate(saturday.getDate() + 1);
+            sunday.setHours(23, 59, 59, 999);
+
+            return { start: saturday, end: sunday };
+        }
+
+        // イベントが指定期間と1日でも重なっているか判定
+        function isEventInDateRange(event, rangeStart, rangeEnd) {
+            if (!event['日時']) return false;
+            const start = new Date(event['日時']);
+            if (isNaN(start.getTime())) return false;
+
+            const end = event['終了日時'] ? new Date(event['終了日時']) : new Date(start.getFullYear(), start.getMonth(), start.getDate(), 23, 59, 59);
+            const validEnd = isNaN(end.getTime()) ? start : end;
+
+            return start <= rangeEnd && validEnd >= rangeStart;
+        }
+
+        // エリア定義
+        const AREA_OPTIONS = [
+            { value: 'すべて', label: 'すべて' },
+            { value: '湾岸', label: '湾岸' },
+            { value: '東葛', label: '東葛' },
+            { value: '北総', label: '北総' },
+            { value: '九十九里', label: '九十九里' },
+            { value: '中房総', label: '中房総' },
+            { value: '南房総', label: '南房総' },
+            { value: 'オンライン開催', label: 'オンライン' }
+        ];
+
+        // カテゴリ定義（複数重ねがけ OR検索対応）
+        const CATEGORY_OPTIONS = [
+            {
+                id: 'all',
+                label: 'すべて',
+                sheetNames: [],
+                keywords: []
+            },
+            {
+                id: 'family',
+                label: '子連れ家族',
+                sheetNames: ['お子様連れの家族'],
+                keywords: ['家族', '子供', 'こども', '親子', 'キッズ', 'ファミリー']
+            },
+            {
+                id: 'solo',
+                label: 'おひとり様',
+                sheetNames: ['一人で気軽に来れる'],
+                keywords: ['一人', 'ひとり', '気軽', 'ソロ', 'おひとり様']
+            },
+            {
+                id: 'gourmet',
+                label: 'グルメ',
+                sheetNames: ['美味しい食べ物を食べたい'],
+                keywords: ['グルメ', '食', 'フード', '料理', 'レストラン', 'カフェ', '食べ物', '美味しい', 'キッチンカー', 'マルシェ']
+            },
+            {
+                id: 'workshop',
+                label: '体験・WS',
+                sheetNames: ['ワークショップなど作る体験が出来る'],
+                keywords: ['ワークショップ', '体験', '作る', '手作り', '教室', '講座', 'クラフト']
+            },
+            {
+                id: 'sports',
+                label: '運動',
+                sheetNames: ['運動を目的をしたアクティビティーを体験出来る'],
+                keywords: ['運動', 'スポーツ', 'アクティビティ', 'アクティビティー', '体を動かす', 'フィットネス', 'ウォーク', 'ハイキング']
+            },
+            {
+                id: 'celebrity',
+                label: '有名人',
+                sheetNames: ['有名人や芸能人に会いたい方'],
+                keywords: ['有名人', '芸能人', 'アイドル', 'サイン会', '握手会', 'トークショー', 'ファンミーティング', 'タレント', 'アーティスト']
+            }
+        ];
+
+        // 開催場所定義
+        const LOCATION_OPTIONS = [
+            { value: 'すべて', label: 'すべて' },
+            { value: '屋内', label: '屋内' },
+            { value: '屋外', label: '屋外' }
+        ];
+
+        // エリアと市町村のマッピング
+        const areaCityMap = {
+            '東葛': ['白井市', '鎌ケ谷市', '松戸市', '我孫子市', '柏市', '流山市', '野田市'],
+            '湾岸': ['千葉市', '習志野市', '船橋市', '市川市', '浦安市'],
+            '北総': ['八千代市', '印西市', '佐倉市', '四街道市', '八街市', '酒々井町', '成田市', '栄町', '富里市', '芝山町', '多古町', '神崎町', '香取市', '東庄町'],
+            '九十九里': ['銚子市', '旭市', '匝瑳市', '横芝光町', '山武市', '東金市', '九十九里町', '大網白里市', '白子町', '長生村'],
+            '中房総': ['市原市', '茂原市', '長柄町', '睦沢町', '一宮町', 'いすみ市', '大多喜町', '御宿町', '勝浦市'],
+            '南房総': ['袖ケ浦市', '木更津市', '君津市', '富津市', '鴨川市', '鋸南町', '南房総市', '館山市'],
+            'オンライン開催': ['オンライン開催', 'オンライン']
+        };
+
+        // ==========================================
+        // ユーティリティ関数
+        // ==========================================
+        // 全角・半角・大文字・小文字の表記ゆれを正規化
+        function normalizeText(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).normalize('NFKC').toLowerCase().trim();
+        }
+
+        // URL安全性検証（XSS防止）
+        function isSafeHttpUrl(url) {
+            if (!url || typeof url !== 'string') return false;
+            try {
+                const parsed = new URL(url.trim());
+                return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+            } catch (_) {
+                return false;
+            }
+        }
+
+        // イベントが終了済みかどうか判定
+        function isEventEnded(event, now) {
+            const endStr = event['終了日時'];
+            const startStr = event['日時'];
+
+            if (endStr) {
+                const endDate = new Date(endStr);
+                if (!isNaN(endDate.getTime())) {
+                    return endDate < now;
+                }
+            }
+
+            if (startStr) {
+                const startDate = new Date(startStr);
+                if (!isNaN(startDate.getTime())) {
+                    const endOfDay = new Date(
+                        startDate.getFullYear(),
+                        startDate.getMonth(),
+                        startDate.getDate(),
+                        23, 59, 59
+                    );
+                    return endOfDay < now;
+                }
+            }
+            return false;
+        }
+
+        // チップボタンのスタイルクラス生成
+        function getChipButtonClass(isActive) {
+            const base = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border cursor-pointer select-none';
+            if (isActive) {
+                return `${base} bg-custom-orange text-white border-custom-orange shadow-sm`;
+            }
+            return `${base} bg-white text-gray-700 border-orange-200 hover:border-custom-orange hover:text-custom-orange`;
+        }
+
+        // ==========================================
+        // チップUI描画（エリア・カテゴリ・開催月・屋内外）
+        // ==========================================
+        function renderAreaChips() {
+            const container = document.getElementById('areaChipsContainer');
+            if (!container) return;
+            container.replaceChildren();
+
+            AREA_OPTIONS.forEach(opt => {
+                const isActive = selectedArea === opt.value;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = opt.label;
+                btn.setAttribute('aria-pressed', String(isActive));
+                btn.className = getChipButtonClass(isActive);
+
+                btn.addEventListener('click', () => {
+                    selectedArea = opt.value;
+                    renderAreaChips();
+                    currentPage = 1;
+                    applyFiltersAndRender();
+                });
+
+                container.appendChild(btn);
+            });
+        }
+
+        function renderCategoryChips() {
+            const container = document.getElementById('categoryChipsContainer');
+            if (!container) return;
+            container.replaceChildren();
+
+            CATEGORY_OPTIONS.forEach(cat => {
+                const isAllChip = cat.id === 'all';
+                const isActive = isAllChip ? selectedCategories.size === 0 : selectedCategories.has(cat.id);
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = cat.label;
+                btn.setAttribute('aria-pressed', String(isActive));
+                btn.className = getChipButtonClass(isActive);
+
+                btn.addEventListener('click', () => {
+                    if (isAllChip) {
+                        selectedCategories.clear();
+                    } else if (selectedCategories.has(cat.id)) {
+                        selectedCategories.delete(cat.id);
+                    } else {
+                        selectedCategories.add(cat.id);
+                    }
+                    renderCategoryChips();
+                    currentPage = 1;
+                    applyFiltersAndRender();
+                });
+
+                container.appendChild(btn);
+            });
+        }
+
+        function updateDetailFilterBadge() {
+            const badge = document.getElementById('detailActiveCountBadge');
+            if (!badge) return;
+            let activeCount = 0;
+            if (currentViewMode === 'list' && selectedMonths.size > 0) activeCount += selectedMonths.size;
+            if (selectedLocationType !== 'すべて') activeCount += 1;
+
+            if (activeCount > 0) {
+                badge.textContent = `${activeCount}件選択中`;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function renderLocationChips() {
+            const container = document.getElementById('locationChipsContainer');
+            if (!container) return;
+            container.replaceChildren();
+
+            LOCATION_OPTIONS.forEach(opt => {
+                const isActive = selectedLocationType === opt.value;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = opt.label;
+                btn.setAttribute('aria-pressed', String(isActive));
+                btn.className = getChipButtonClass(isActive);
+
+                btn.addEventListener('click', () => {
+                    selectedLocationType = opt.value;
+                    renderLocationChips();
+                    updateDetailFilterBadge();
+                    currentPage = 1;
+                    applyFiltersAndRender();
+                });
+
+                container.appendChild(btn);
+            });
+        }
+
+        function renderListMonthChips() {
+            const container = document.getElementById('listMonthChipsContainer');
+            const badge = document.getElementById('listActiveMonthBadge');
+            if (!container) return;
+            container.replaceChildren();
+
+            if (badge) {
+                if (selectedMonths.size === 0) {
+                    badge.textContent = 'すべて選択中';
+                } else {
+                    const sortedLabels = Array.from(selectedMonths)
+                        .sort((a, b) => a - b)
+                        .map(m => `${m + 1}月`);
+                    badge.textContent = `${sortedLabels.join('・')}を選択中`;
+                }
+            }
+
+            const monthOptions = [
+                { value: 'all', label: 'すべて' },
+                ...Array.from({ length: 12 }, (_, idx) => ({ value: idx, label: `${idx + 1}月` }))
+            ];
+
+            monthOptions.forEach(opt => {
+                const isAllChip = opt.value === 'all';
+                const isActive = isAllChip ? selectedMonths.size === 0 : selectedMonths.has(opt.value);
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = opt.label;
+                btn.setAttribute('aria-pressed', String(isActive));
+                btn.className = getChipButtonClass(isActive);
+
+                btn.addEventListener('click', () => {
+                    if (isAllChip) {
+                        selectedMonths.clear();
+                    } else if (selectedMonths.has(opt.value)) {
+                        selectedMonths.delete(opt.value);
+                    } else {
+                        selectedMonths.add(opt.value);
+                        // 単月または複数月選択時、カレンダー側の基準月も直近で選ばれた月に合わせておく
+                        const matchingEvent = allEvents.find(ev => {
+                            const d = new Date(ev['日時']);
+                            return !isNaN(d.getTime()) && d.getMonth() === opt.value;
+                        });
+                        if (matchingEvent) {
+                            const d = new Date(matchingEvent['日時']);
+                            currentCalendarDate = new Date(d.getFullYear(), opt.value, 1);
+                        } else {
+                            currentCalendarDate.setMonth(opt.value);
+                        }
+                    }
+
+                    renderListMonthChips();
+                    updateDetailFilterBadge();
+                    currentPage = 1;
+                    applyFiltersAndRender();
+                });
+
+                container.appendChild(btn);
+            });
+        }
+
+        // ==========================================
+        // 統合フィルタリング＆メイン表示更新（リスト・カレンダー共通）
+        // ==========================================
+        function applyFiltersAndRender() {
+            const now = new Date();
+            const weekendRange = getTargetWeekendRange(now);
+            const normalizedQuery = normalizeText(currentSearchQuery);
+            const queryTokens = normalizedQuery ? normalizedQuery.split(/\s+/).filter(Boolean) : [];
+
+            const countEl = document.getElementById('searchResultCount');
+            const modeLabelEl = document.getElementById('searchModeLabel');
+
+            const hasActiveFilter =
+                queryTokens.length > 0 ||
+                filterThisWeekendOnly ||
+                selectedArea !== 'すべて' ||
+                selectedCategories.size > 0 ||
+                selectedLocationType !== 'すべて' ||
+                (currentViewMode === 'list' && selectedMonths.size > 0);
+
+            modeLabelEl.textContent = hasActiveFilter ? '（絞り込み中）' : '（すべて）';
+
+            // 1. 共通フィルター（キーワード・今週末・エリア・カテゴリ複数OR・屋内外・終了済み除外）
+            const baseFiltered = allEvents.filter(event => {
+                // 終了済み除外判定
+                if (hidePastEvents && isEventEnded(event, now)) {
+                    return false;
+                }
+
+                // 今週末（土日）ワンタップ判定
+                if (filterThisWeekendOnly && !isEventInDateRange(event, weekendRange.start, weekendRange.end)) {
+                    return false;
+                }
+
+                const title = normalizeText(event['タイトル']);
+                const subtitle = normalizeText(event['サブタイトル']);
+                const address = normalizeText(event['住所']);
+                const venue = normalizeText(event['会場']);
+                const supplement = normalizeText(event['補足']);
+                const eventArea = normalizeText(event['エリア']);
+                const recommended = normalizeText(event['おすすめ']);
+
+                // スペース区切りANDキーワード検索
+                if (queryTokens.length > 0) {
+                    const combinedText = `${title} ${subtitle} ${address} ${venue} ${supplement} ${eventArea} ${recommended}`;
+                    const matchesAllTokens = queryTokens.every(token => combinedText.includes(token));
+                    if (!matchesAllTokens) return false;
+                }
+
+                // エリア判定（エリア列 ＋ 住所列の両方を参照）
+                if (selectedArea !== 'すべて') {
+                    const normSelectedArea = normalizeText(selectedArea);
+                    const cities = (areaCityMap[selectedArea] || []).map(normalizeText);
+                    const areaAndAddress = `${eventArea} ${address} ${venue}`;
+
+                    const isAreaMatch =
+                        eventArea === normSelectedArea ||
+                        areaAndAddress.includes(normSelectedArea) ||
+                        cities.some(city => areaAndAddress.includes(city));
+
+                    if (!isAreaMatch) return false;
+                }
+
+                // カテゴリ判定（複数選択時はOR検索：いずれかに一致すればOK）
+                if (selectedCategories.size > 0) {
+                    const matchesAnyCategory = Array.from(selectedCategories).some(catId => {
+                        const catDef = CATEGORY_OPTIONS.find(c => c.id === catId);
+                        if (!catDef) return false;
+
+                        const matchesSheetName = catDef.sheetNames.some(sn => recommended.includes(normalizeText(sn)));
+                        if (matchesSheetName) return true;
+
+                        const targetFields = `${title} ${subtitle} ${supplement} ${venue} ${recommended}`;
+                        return catDef.keywords.some(kw => targetFields.includes(normalizeText(kw)));
+                    });
+
+                    if (!matchesAnyCategory) return false;
+                }
+
+                // 開催場所（屋内・屋外）判定
+                if (selectedLocationType !== 'すべて') {
+                    const locationTarget = `${venue} ${supplement}`;
+                    if (selectedLocationType === '屋内') {
+                        const isIndoor = locationTarget.includes('屋内') || locationTarget.includes('室内');
+                        if (!isIndoor) return false;
+                    } else if (selectedLocationType === '屋外') {
+                        const isOutdoor = locationTarget.includes('屋外') || locationTarget.includes('野外');
+                        if (!isOutdoor) return false;
+                    }
+                }
+
+                return true;
+            });
+
+            filteredEvents = baseFiltered;
+
+            // 2. 表示モードに応じた描画＆該当件数表示
+            if (currentViewMode === 'list') {
+                const listTargetEvents = selectedMonths.size === 0
+                    ? baseFiltered
+                    : baseFiltered.filter(ev => {
+                        const d = new Date(ev['日時']);
+                        return !isNaN(d.getTime()) && selectedMonths.has(d.getMonth());
+                    });
+
+                countEl.textContent = String(listTargetEvents.length);
+                renderEventList(listTargetEvents, now);
+            } else {
+                const targetYear = currentCalendarDate.getFullYear();
+                const targetMonth = currentCalendarDate.getMonth();
+                const monthEvents = baseFiltered.filter(ev => {
+                    const d = new Date(ev['日時']);
+                    return !isNaN(d.getTime()) && d.getFullYear() === targetYear && d.getMonth() === targetMonth;
+                });
+                countEl.textContent = String(monthEvents.length);
+                renderCalendar(targetYear, targetMonth, baseFiltered);
+            }
+        }
+
+        // ==========================================
+        // リスト表示描画（スマホ最適化カード ＋ ページネーション）
+        // ==========================================
+        function renderEventList(eventsToRender, now) {
+            const eventListDiv = document.getElementById('event-list');
+            const paginationControls = document.getElementById('paginationControls');
+            const paginationDotsContainer = document.getElementById('paginationDots');
+            const prevPageButton = document.getElementById('prevPageButton');
+            const nextPageButton = document.getElementById('nextPageButton');
+
+            eventListDiv.replaceChildren();
+            paginationDotsContainer.replaceChildren();
+
+            if (eventsToRender.length === 0) {
+                paginationControls.classList.add('hidden');
+                paginationControls.classList.remove('flex');
+
+                const emptyBox = document.createElement('div');
+                emptyBox.className = 'col-span-full py-10 px-4 text-center space-y-2';
+
+                const emptyTitle = document.createElement('p');
+                emptyTitle.className = 'text-gray-600 text-base sm:text-lg font-bold';
+                emptyTitle.textContent = '条件に一致するイベントが見つかりませんでした。';
+
+                const emptyHint = document.createElement('p');
+                emptyHint.className = 'text-gray-400 text-xs sm:text-sm';
+                emptyHint.textContent = '別の月やエリアを選ぶか、「条件リセット」をお試しください。';
+
+                emptyBox.appendChild(emptyTitle);
+                emptyBox.appendChild(emptyHint);
+                eventListDiv.appendChild(emptyBox);
+                return;
+            }
+
+            const totalPages = Math.ceil(eventsToRender.length / itemsPerPage);
+            currentPage = Math.max(1, Math.min(currentPage, totalPages));
+
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const pageEvents = eventsToRender.slice(startIndex, startIndex + itemsPerPage);
+
+            pageEvents.forEach(event => {
+                const ended = isEventEnded(event, now);
+                const card = document.createElement('article');
+                card.className = `event-card-interactive bg-white border ${ended ? 'border-gray-200 opacity-75' : 'border-orange-200'} rounded-2xl p-4 shadow-sm cursor-pointer flex flex-col justify-between gap-2.5`;
+                card.setAttribute('tabindex', '0');
+                card.setAttribute('role', 'button');
+                card.addEventListener('click', () => showEventDetails(event));
+                card.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        showEventDetails(event);
+                    }
+                });
+
+                // 上段：日時バッジ ＋ エリアバッジ ＋ ステータス
+                const topRow = document.createElement('div');
+                topRow.className = 'flex flex-wrap items-center justify-between gap-2';
+
+                const leftBadges = document.createElement('div');
+                leftBadges.className = 'flex flex-wrap items-center gap-1.5';
+
+                const dateBadge = document.createElement('span');
+                dateBadge.className = 'inline-block bg-orange-100 text-custom-orange text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-lg';
+                const parsedDate = event['日時'] ? new Date(event['日時']) : null;
+                dateBadge.textContent = parsedDate && !isNaN(parsedDate.getTime())
+                    ? parsedDate.toLocaleString('ja-JP', {
+                        month: 'numeric',
+                        day: 'numeric',
+                        weekday: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }) + '〜'
+                    : '日時未定';
+                leftBadges.appendChild(dateBadge);
+
+                if (event['エリア']) {
+                    const areaBadge = document.createElement('span');
+                    areaBadge.className = 'inline-block bg-white border border-custom-orange text-custom-orange text-xs font-bold px-2.5 py-0.5 rounded-full';
+                    areaBadge.textContent = event['エリア'];
+                    leftBadges.appendChild(areaBadge);
+                }
+
+                topRow.appendChild(leftBadges);
+
+                if (ended) {
+                    const endedBadge = document.createElement('span');
+                    endedBadge.className = 'inline-block bg-gray-200 text-gray-600 text-[11px] font-bold px-2 py-0.5 rounded-full';
+                    endedBadge.textContent = '終了';
+                    topRow.appendChild(endedBadge);
+                }
+
+                // 中段：タイトル・会場・補足
+                const bodyDiv = document.createElement('div');
+                bodyDiv.className = 'space-y-1';
+
+                const titleEl = document.createElement('h4');
+                titleEl.className = 'text-base sm:text-lg font-extrabold text-gray-900 leading-snug';
+                titleEl.textContent = event['タイトル'] || 'タイトルなし';
+                bodyDiv.appendChild(titleEl);
+
+                if (event['会場']) {
+                    const venueEl = document.createElement('p');
+                    venueEl.className = 'text-xs sm:text-sm font-semibold text-gray-600 flex items-center gap-1';
+                    venueEl.textContent = `会場：${event['会場']}`;
+                    bodyDiv.appendChild(venueEl);
+                }
+
+                const summaryText = event['サブタイトル'] || event['補足'] || '';
+                if (summaryText) {
+                    const descEl = document.createElement('p');
+                    descEl.className = 'text-xs sm:text-sm text-gray-600 line-clamp-2 leading-relaxed pt-0.5';
+                    descEl.textContent = summaryText;
+                    bodyDiv.appendChild(descEl);
+                }
+
+                // 下段：おすすめタグ
+                const footerRow = document.createElement('div');
+                footerRow.className = 'flex items-center justify-between pt-1.5 border-t border-orange-50 text-xs';
+
+                const tagContainer = document.createElement('div');
+                tagContainer.className = 'flex flex-wrap gap-1.5';
+                if (event['おすすめ']) {
+                    const tags = String(event['おすすめ']).split(/[、,]/).map(t => t.trim()).filter(Boolean).slice(0, 2);
+                    tags.forEach(tag => {
+                        const tagSpan = document.createElement('span');
+                        tagSpan.className = 'text-[11px] text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md';
+                        tagSpan.textContent = `#${tag}`;
+                        tagContainer.appendChild(tagSpan);
+                    });
+                }
+
+                const detailHint = document.createElement('span');
+                detailHint.className = 'text-custom-orange font-bold shrink-0 ml-auto';
+                detailHint.textContent = '詳細 ›';
+
+                footerRow.appendChild(tagContainer);
+                footerRow.appendChild(detailHint);
+
+                card.appendChild(topRow);
+                card.appendChild(bodyDiv);
+                card.appendChild(footerRow);
+                eventListDiv.appendChild(card);
+            });
+
+            // ページネーション制御
+            if (totalPages > 1) {
+                paginationControls.classList.remove('hidden');
+                paginationControls.classList.add('flex');
+
+                for (let i = 1; i <= totalPages; i++) {
+                    const dot = document.createElement('button');
+                    dot.type = 'button';
+                    dot.setAttribute('aria-label', `${i}ページ目へ`);
+                    dot.className = `pagination-dot ${i === currentPage ? 'active' : ''}`;
+                    dot.addEventListener('click', () => {
+                        currentPage = i;
+                        applyFiltersAndRender();
+                    });
+                    paginationDotsContainer.appendChild(dot);
+                }
+
+                prevPageButton.disabled = currentPage === 1;
+                nextPageButton.disabled = currentPage === totalPages;
+            } else {
+                paginationControls.classList.add('hidden');
+                paginationControls.classList.remove('flex');
+            }
+        }
+
+        // ==========================================
+        // カレンダー表示描画（絞り込み済みイベントを月別グリッドに反映）
+        // ==========================================
+        function renderCalendar(year, month, eventsSource) {
+            const eventCalendarDiv = document.getElementById('event-calendar');
+            const currentMonthYearHeader = document.getElementById('currentMonthYear');
+            const calendarMonthCountHint = document.getElementById('calendarMonthCountHint');
+
+            eventCalendarDiv.replaceChildren();
+            currentMonthYearHeader.textContent = new Date(year, month).toLocaleString('ja-JP', {
+                year: 'numeric',
+                month: 'long'
+            });
+
+            const monthContainer = document.createElement('div');
+            monthContainer.className = 'calendar-month';
+
+            const weekdaysRow = document.createElement('div');
+            weekdaysRow.className = 'calendar-weekdays';
+            ['日', '月', '火', '水', '木', '金', '土'].forEach((dayLabel, idx) => {
+                const span = document.createElement('span');
+                span.textContent = dayLabel;
+                if (idx === 0) span.className = 'text-red-500';
+                if (idx === 6) span.className = 'text-blue-500';
+                weekdaysRow.appendChild(span);
+            });
+
+            const grid = document.createElement('div');
+            grid.className = 'calendar-grid';
+
+            monthContainer.appendChild(weekdaysRow);
+            monthContainer.appendChild(grid);
+            eventCalendarDiv.appendChild(monthContainer);
+
+            const firstDayOfMonth = new Date(year, month, 1);
+            const lastDayOfMonth = new Date(year, month + 1, 0);
+            const numDaysInMonth = lastDayOfMonth.getDate();
+            const firstDayOfWeek = firstDayOfMonth.getDay();
+
+            for (let i = 0; i < firstDayOfWeek; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'calendar-day empty bg-gray-50/50';
+                grid.appendChild(emptyCell);
+            }
+
+            let monthHitCount = 0;
+
+            for (let day = 1; day <= numDaysInMonth; day++) {
+                const dayCell = document.createElement('div');
+                dayCell.className = 'calendar-day';
+
+                const dayNumDiv = document.createElement('div');
+                dayNumDiv.className = 'day-number font-semibold text-gray-700 mb-1';
+                dayNumDiv.textContent = String(day);
+                dayCell.appendChild(dayNumDiv);
+
+                const dayEvents = eventsSource.filter(event => {
+                    if (!event['日時']) return false;
+                    const eventDate = new Date(event['日時']);
+                    return (
+                        !isNaN(eventDate.getTime()) &&
+                        eventDate.getFullYear() === year &&
+                        eventDate.getMonth() === month &&
+                        eventDate.getDate() === day
+                    );
+                });
+
+                monthHitCount += dayEvents.length;
+
+                dayEvents.forEach(event => {
+                    const eventItem = document.createElement('div');
+                    eventItem.className = 'event-item';
+                    eventItem.textContent = event['タイトル'] || 'イベント';
+                    eventItem.addEventListener('click', () => showEventDetails(event));
+                    dayCell.appendChild(eventItem);
+                });
+
+                grid.appendChild(dayCell);
+            }
+
+            if (calendarMonthCountHint) {
+                calendarMonthCountHint.textContent = `この月の該当イベント：${monthHitCount}件`;
+            }
+        }
+
+        // ==========================================
+        // 表示モード切り替え（リスト表示 ⇄ カレンダー表示）
+        // ==========================================
+        function syncViewSwitcherUI() {
+            const listViewBtn = document.getElementById('listViewBtn');
+            const calendarViewBtn = document.getElementById('calendarViewBtn');
+            const eventListWrapper = document.getElementById('event-list-wrapper');
+            const eventCalendarDiv = document.getElementById('event-calendar');
+            const monthChipsRow = document.getElementById('monthChipsRow');
+            const calendarModeHeader = document.getElementById('calendarModeHeader');
+
+            if (currentViewMode === 'list') {
+                listViewBtn.className = 'px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-custom-orange text-white transition duration-200 flex items-center gap-1.5';
+                listViewBtn.setAttribute('aria-pressed', 'true');
+                calendarViewBtn.className = 'px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-transparent text-custom-orange hover:bg-orange-100 transition duration-200 flex items-center gap-1.5';
+                calendarViewBtn.setAttribute('aria-pressed', 'false');
+
+                eventListWrapper.classList.remove('hidden');
+                if (monthChipsRow) monthChipsRow.classList.remove('hidden');
+                eventCalendarDiv.classList.add('hidden');
+                calendarModeHeader.classList.add('hidden');
+            } else {
+                calendarViewBtn.className = 'px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-custom-orange text-white transition duration-200 flex items-center gap-1.5';
+                calendarViewBtn.setAttribute('aria-pressed', 'true');
+                listViewBtn.className = 'px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-transparent text-custom-orange hover:bg-orange-100 transition duration-200 flex items-center gap-1.5';
+                listViewBtn.setAttribute('aria-pressed', 'false');
+
+                eventCalendarDiv.classList.remove('hidden');
+                calendarModeHeader.classList.remove('hidden');
+                eventListWrapper.classList.add('hidden');
+                if (monthChipsRow) monthChipsRow.classList.add('hidden');
+            }
+        }
+
+        function switchViewMode(mode) {
+            if (currentViewMode === mode) return;
+            currentViewMode = mode;
+
+            if (mode === 'calendar' && selectedMonths.size === 1) {
+                const onlyMonth = Array.from(selectedMonths)[0];
+                currentCalendarDate.setMonth(onlyMonth);
+            }
+
+            syncViewSwitcherUI();
+            if (mode === 'list') {
+                renderListMonthChips();
+            }
+            updateDetailFilterBadge();
+            applyFiltersAndRender();
+        }
+
+        // ==========================================
+        // データ取得（GAS連携 ＋ テストデータ自動フォールバック）
+        // ==========================================
+        async function fetchEventsFromGoogleSheet() {
+            const noticeEl = document.getElementById('dataSourceNotice');
+            const gasWebAppUrl = 'https://script.google.com/macros/s/AKfycbxHUxFv9sF6QGlbmSDIrMFz8USEiXAu83zBv8DukwAFBFpVerjpXdSXMqAgmyFcnWLQXA/exec';
+
+            try {
+                if (!gasWebAppUrl.startsWith('https://script.google.com/macros/s/') || !gasWebAppUrl.endsWith('/exec')) {
+                    throw new Error('GAS URLが不正です');
+                }
+
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 5000);
+                const response = await fetch(gasWebAppUrl, { signal: controller.signal });
+                clearTimeout(timeoutId);
+
+                if (!response.ok) {
+                    throw new Error(`データ取得失敗 (ステータス: ${response.status})`);
+                }
+
+                const fetchedData = await response.json();
+                if (!Array.isArray(fetchedData) || fetchedData.length === 0) {
+                    throw new Error('取得データが空です');
+                }
+
+                allEvents = fetchedData;
+                if (noticeEl) noticeEl.classList.add('hidden');
+            } catch (_) {
+                // GAS未接続環境やプレビュー時はテストデータを使用
+                allEvents = [...SAMPLE_TEST_EVENTS];
+                if (noticeEl) noticeEl.classList.remove('hidden');
+            }
+
+            allEvents.sort((a, b) => new Date(a['日時']) - new Date(b['日時']));
+            applyFiltersAndRender();
+        }
+
+        // ==========================================
+        // イベント詳細モーダル・画像モーダル制御（XSS対策済み）
+        // ==========================================
+        const eventModal = document.getElementById('eventModal');
+        const closeModalButton = document.getElementById('closeModal');
+        const imageDisplayModal = document.getElementById('imageDisplayModal');
+        const closeImageModalButton = document.getElementById('closeImageModal');
+        const modalImageContent = document.getElementById('modalImageContent');
+        let currentModalEvent = null;
+
+        // 会場・補足テキストから「屋内 / 屋外 / 屋内外」チップラベルを判定
+        function detectLocationBadgeText(event) {
+            const combined = `${event['会場'] || ''} ${event['補足'] || ''}`;
+            const hasIndoor = combined.includes('屋内') || combined.includes('室内');
+            const hasOutdoor = combined.includes('屋外') || combined.includes('野外');
+            if (hasIndoor && hasOutdoor) return '屋内・屋外';
+            if (hasIndoor) return '屋内';
+            if (hasOutdoor) return '屋外';
+            if ((event['エリア'] || '').includes('オンライン')) return 'オンライン';
+            return '会場開催';
+        }
+
+        function showEventDetails(event) {
+            currentModalEvent = event;
+
+            // 1. タイトル
+            const titleEl = document.getElementById('modalEventTitle');
+            titleEl.textContent = event['タイトル'] || 'タイトルなし';
+
+            // 2. 地域名チップ / サブタイトル / 屋内外チップ
+            const areaChipEl = document.getElementById('modalEventAreaChip');
+            const subtitleEl = document.getElementById('modalEventSubtitle');
+            const locationChipEl = document.getElementById('modalEventLocationChip');
+
+            areaChipEl.textContent = event['エリア'] || '千葉県';
+            subtitleEl.textContent = event['サブタイトル'] || '';
+            locationChipEl.textContent = detectLocationBadgeText(event);
+
+            // 3. 画像（常時プレビュー表示＆タップで全画面拡大）
+            const imageWrapper = document.getElementById('modalImageWrapper');
+            const inlineImage = document.getElementById('modalInlineImage');
+            const imagePreviewBtn = document.getElementById('modalImagePreviewBtn');
+            const rawImg = event['画像'] ? String(event['画像']).trim() : '';
+
+            let resolvedImgUrl = '';
+            if (rawImg && rawImg !== 'なし') {
+                const match = rawImg.match(/(?:file\/d\/|open\?id=)([a-zA-Z0-9_-]+)/);
+                resolvedImgUrl = match && match[1]
+                    ? `https://drive.google.com/thumbnail?id=${match[1]}&sz=w1000`
+                    : rawImg;
+            }
+
+            if (isSafeHttpUrl(resolvedImgUrl)) {
+                inlineImage.src = resolvedImgUrl;
+                inlineImage.onerror = () => {
+                    imageWrapper.classList.add('hidden');
+                };
+                imageWrapper.classList.remove('hidden');
+                imagePreviewBtn.onclick = () => showImageModal(resolvedImgUrl);
+            } else {
+                inlineImage.src = '';
+                imageWrapper.classList.add('hidden');
+            }
+
+            // 4. 日時（開始〜終了）
+            const dateTimeRangeEl = document.getElementById('modalEventDateTimeRange');
+            const startParsed = event['日時'] ? new Date(event['日時']) : null;
+            const endParsed = event['終了日時'] ? new Date(event['終了日時']) : null;
+            const startText = startParsed && !isNaN(startParsed.getTime())
+                ? startParsed.toLocaleString('ja-JP', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                    weekday: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                })
+                : (event['日時'] || '日時未定');
+
+            let endText = '';
+            if (endParsed && !isNaN(endParsed.getTime())) {
+                const isSameDay = startParsed && !isNaN(startParsed.getTime()) &&
+                    startParsed.getFullYear() === endParsed.getFullYear() &&
+                    startParsed.getMonth() === endParsed.getMonth() &&
+                    startParsed.getDate() === endParsed.getDate();
+
+                endText = isSameDay
+                    ? endParsed.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })
+                    : endParsed.toLocaleString('ja-JP', {
+                        month: 'long',
+                        day: 'numeric',
+                        weekday: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+            }
+            dateTimeRangeEl.textContent = endText ? `${startText} 〜 ${endText}` : startText;
+
+            // 5. アクセス ＆ 会場・住所
+            document.getElementById('modalEventAccessInfo').textContent = event['会場アクセス'] || '情報なし';
+            document.getElementById('modalEventVenue').textContent = event['会場'] || '';
+            document.getElementById('modalEventAddress').textContent = event['住所'] || '住所未登録';
+
+            // 6. イベント詳細（補足）
+            document.getElementById('modalEventSupplement').textContent = event['補足'] || '詳細情報はありません。';
+
+            // 7. 予備日・おすすめタグ
+            const reserveEl = document.getElementById('modalEventReserveDate');
+            const recTagsEl = document.getElementById('modalEventRecommendedTags');
+            reserveEl.textContent = `予備日：${event['予備日'] || 'なし'}`;
+            recTagsEl.replaceChildren();
+            if (event['おすすめ']) {
+                String(event['おすすめ'])
+                    .split(/[、,]/)
+                    .map(t => t.trim())
+                    .filter(Boolean)
+                    .forEach(tag => {
+                        const span = document.createElement('span');
+                        span.className = 'text-[11px] font-semibold bg-white text-custom-orange border border-orange-200 px-2 py-0.5 rounded-full';
+                        span.textContent = `#${tag}`;
+                        recTagsEl.appendChild(span);
+                    });
+            }
+
+            // 8. 公式サイトボタン（URL有効時のみ活性化）
+            const officialBtn = document.getElementById('modalOfficialSiteBtn');
+            const rawHomepage = event['イベントホームページ'] ? String(event['イベントホームページ']).trim() : '';
+            if (isSafeHttpUrl(rawHomepage)) {
+                officialBtn.href = rawHomepage;
+                officialBtn.classList.remove('opacity-40', 'pointer-events-none');
+                officialBtn.setAttribute('aria-disabled', 'false');
+            } else {
+                officialBtn.href = '#';
+                officialBtn.classList.add('opacity-40', 'pointer-events-none');
+                officialBtn.setAttribute('aria-disabled', 'true');
+            }
+
+            // 9. Googleマップボタン（住所＋会場名から自動検索URL生成）
+            const mapBtn = document.getElementById('modalGoogleMapBtn');
+            const addressStr = event['住所'] ? String(event['住所']).trim() : '';
+            const venueStr = event['会場'] ? String(event['会場']).trim() : '';
+            const isOnline = (event['エリア'] || '').includes('オンライン') || addressStr.includes('オンライン');
+
+            if (!isOnline && (addressStr || venueStr)) {
+                const mapQuery = encodeURIComponent(`${addressStr} ${venueStr}`.trim());
+                mapBtn.href = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
+                mapBtn.classList.remove('opacity-40', 'pointer-events-none');
+                mapBtn.setAttribute('aria-disabled', 'false');
+            } else {
+                mapBtn.href = '#';
+                mapBtn.classList.add('opacity-40', 'pointer-events-none');
+                mapBtn.setAttribute('aria-disabled', 'true');
+            }
+
+            // 10. 共有ボタンラベル初期化
+            const shareLabel = document.getElementById('modalShareBtnLabel');
+            if (shareLabel) shareLabel.textContent = '共有';
+
+            eventModal.classList.add('show');
+        }
+
+        // スマホ標準の共有シート（Web Share API）起動 ＋ 非対応端末用クリップボードコピー
+        async function handleShareCurrentEvent() {
+            if (!currentModalEvent) return;
+            const shareLabel = document.getElementById('modalShareBtnLabel');
+            const title = currentModalEvent['タイトル'] || '千葉イベントカレンダー';
+            const rawUrl = currentModalEvent['イベントホームページ'] ? String(currentModalEvent['イベントホームページ']).trim() : '';
+            const shareUrl = isSafeHttpUrl(rawUrl) ? rawUrl : window.location.href;
+            const shareText = `${title}\n日時：${currentModalEvent['日時'] || ''}\n会場：${currentModalEvent['会場'] || ''}`;
+
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: title,
+                        text: shareText,
+                        url: shareUrl
+                    });
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                }
+            }
+
+            // Web Share API非対応時はURLをクリップボードへコピー
+            const copyPayload = `${title}\n${shareUrl}`;
+            const tempInput = document.createElement('textarea');
+            tempInput.value = copyPayload;
+            tempInput.style.position = 'fixed';
+            tempInput.style.opacity = '0';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                if (shareLabel) {
+                    shareLabel.textContent = 'URLをコピーしました！';
+                    setTimeout(() => {
+                        shareLabel.textContent = '共有';
+                    }, 2200);
+                }
+            } catch (_) {
+                if (shareLabel) shareLabel.textContent = '共有';
+            } finally {
+                document.body.removeChild(tempInput);
+            }
+        }
+
+        function closeEventDetails() {
+            eventModal.classList.remove('show');
+        }
+
+        function showImageModal(imageUrl) {
+            modalImageContent.src = isSafeHttpUrl(imageUrl)
+                ? imageUrl
+                : 'https://placehold.co/400x300/CCCCCC/666666?text=画像なし';
+            modalImageContent.onerror = () => {
+                modalImageContent.src = 'https://placehold.co/400x300/CCCCCC/666666?text=画像なし';
+            };
+            imageDisplayModal.classList.add('show');
+        }
+
+        function closeImageModal() {
+            imageDisplayModal.classList.remove('show');
+            modalImageContent.src = '';
+            modalImageContent.onerror = null;
+        }
+
+        function highlightCurrentPageNav() {
+            const currentPath = window.location.pathname.split('/').pop();
+            const navHome = document.getElementById('navHome');
+            const navSubmit = document.getElementById('navSubmit');
+            [navHome, navSubmit].forEach(nav => nav && nav.classList.remove('nav-active-green'));
+            if (currentPath === 'saikyou.html' || currentPath === '') {
+                if (navHome) navHome.classList.add('nav-active-green');
+            } else if (currentPath === 'betupe-zi.html') {
+                if (navSubmit) navSubmit.classList.add('nav-active-green');
+            }
+        }
+
+        // ==========================================
+        // 初期化処理（DOMContentLoaded に統合）
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            const copyrightYearEl = document.getElementById('copyrightYear');
+            if (copyrightYearEl) {
+                copyrightYearEl.textContent = String(new Date().getFullYear());
+            }
+
+            const searchInput = document.getElementById('searchInput');
+            const clearInputBtn = document.getElementById('clearInputBtn');
+            const searchButton = document.getElementById('searchButton');
+            const thisWeekendChip = document.getElementById('thisWeekendChip');
+            const thisWeekendRangeLabel = document.getElementById('thisWeekendRangeLabel');
+            const clearSearchButton = document.getElementById('clearSearchButton');
+            const hidePastEventsToggle = document.getElementById('hidePastEventsToggle');
+            const toggleDetailFilterBtn = document.getElementById('toggleDetailFilterBtn');
+            const detailFilterPanel = document.getElementById('detailFilterPanel');
+            const detailFilterIcon = document.getElementById('detailFilterIcon');
+            const prevPageButton = document.getElementById('prevPageButton');
+            const nextPageButton = document.getElementById('nextPageButton');
+            const listViewBtn = document.getElementById('listViewBtn');
+            const calendarViewBtn = document.getElementById('calendarViewBtn');
+
+            // 今週末チップの日付ラベル表示＆クリック制御
+            const syncThisWeekendChipUI = () => {
+                const { start, end } = getTargetWeekendRange(new Date());
+                if (thisWeekendRangeLabel) {
+                    thisWeekendRangeLabel.textContent = `${start.getMonth() + 1}/${start.getDate()}・${end.getDate()}`;
+                }
+                if (thisWeekendChip) {
+                    thisWeekendChip.setAttribute('aria-pressed', String(filterThisWeekendOnly));
+                    if (filterThisWeekendOnly) {
+                        thisWeekendChip.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-custom-orange bg-custom-orange text-white shadow-sm cursor-pointer select-none flex items-center gap-1';
+                    } else {
+                        thisWeekendChip.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-orange-300 bg-orange-50 text-custom-orange hover:bg-orange-100 cursor-pointer select-none flex items-center gap-1';
+                    }
+                }
+            };
+
+            if (thisWeekendChip) {
+                syncThisWeekendChipUI();
+                thisWeekendChip.addEventListener('click', () => {
+                    filterThisWeekendOnly = !filterThisWeekendOnly;
+                    syncThisWeekendChipUI();
+                    currentPage = 1;
+                    applyFiltersAndRender();
+                });
+            }
+
+            // チップUI初期描画
+            renderAreaChips();
+            renderCategoryChips();
+            renderLocationChips();
+            renderListMonthChips();
+            updateDetailFilterBadge();
+
+            // 表示モード切替＆カレンダー月移動ボタン
+            listViewBtn.addEventListener('click', () => switchViewMode('list'));
+            calendarViewBtn.addEventListener('click', () => switchViewMode('calendar'));
+
+            document.getElementById('prevMonth').addEventListener('click', () => {
+                currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
+                applyFiltersAndRender();
+            });
+            document.getElementById('nextMonth').addEventListener('click', () => {
+                currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1);
+                applyFiltersAndRender();
+            });
+
+            // キーワード入力クリアボタン同期＆デバウンス検索
+            let searchDebounceTimer = null;
+            const syncClearInputVisibility = () => {
+                if (searchInput.value.trim().length > 0) {
+                    clearInputBtn.classList.remove('hidden');
+                } else {
+                    clearInputBtn.classList.add('hidden');
+                }
+            };
+
+            const handleSearchChange = (immediate = false) => {
+                currentSearchQuery = searchInput.value;
+                syncClearInputVisibility();
+                currentPage = 1;
+
+                if (immediate) {
+                    clearTimeout(searchDebounceTimer);
+                    applyFiltersAndRender();
+                } else {
+                    clearTimeout(searchDebounceTimer);
+                    searchDebounceTimer = setTimeout(() => {
+                        applyFiltersAndRender();
+                    }, 180);
+                }
+            };
+
+            searchButton.addEventListener('click', () => handleSearchChange(true));
+            searchInput.addEventListener('input', () => handleSearchChange(false));
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') handleSearchChange(true);
+            });
+
+            clearInputBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                handleSearchChange(true);
+                searchInput.focus();
+            });
+
+            // 詳細フィルター開閉アコーディオン
+            toggleDetailFilterBtn.addEventListener('click', () => {
+                const isHidden = detailFilterPanel.classList.contains('hidden');
+                if (isHidden) {
+                    detailFilterPanel.classList.remove('hidden');
+                    toggleDetailFilterBtn.setAttribute('aria-expanded', 'true');
+                    detailFilterIcon.textContent = '−';
+                } else {
+                    detailFilterPanel.classList.add('hidden');
+                    toggleDetailFilterBtn.setAttribute('aria-expanded', 'false');
+                    detailFilterIcon.textContent = '+';
+                }
+            });
+
+            // 終了済みイベント非表示スイッチ
+            hidePastEventsToggle.addEventListener('change', () => {
+                hidePastEvents = hidePastEventsToggle.checked;
+                currentPage = 1;
+                applyFiltersAndRender();
+            });
+
+            // 条件リセットボタン
+            clearSearchButton.addEventListener('click', () => {
+                searchInput.value = '';
+                syncClearInputVisibility();
+                filterThisWeekendOnly = false;
+                syncThisWeekendChipUI();
+                selectedArea = 'すべて';
+                selectedCategories.clear();
+                selectedMonths.clear();
+                selectedLocationType = 'すべて';
+                hidePastEventsToggle.checked = true;
+
+                currentSearchQuery = '';
+                hidePastEvents = true;
+                currentPage = 1;
+
+                renderAreaChips();
+                renderCategoryChips();
+                renderLocationChips();
+                renderListMonthChips();
+                updateDetailFilterBadge();
+                applyFiltersAndRender();
+            });
+
+            // ページネーションボタン
+            prevPageButton.addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    applyFiltersAndRender();
+                }
+            });
+            nextPageButton.addEventListener('click', () => {
+                const listTargetEvents = selectedMonths.size === 0
+                    ? filteredEvents
+                    : filteredEvents.filter(ev => {
+                        const d = new Date(ev['日時']);
+                        return !isNaN(d.getTime()) && selectedMonths.has(d.getMonth());
+                    });
+                const totalPages = Math.ceil(listTargetEvents.length / itemsPerPage);
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    applyFiltersAndRender();
+                }
+            });
+
+            // モーダル閉じる操作・共有ボタン
+            const modalShareBtn = document.getElementById('modalShareBtn');
+            if (modalShareBtn) {
+                modalShareBtn.addEventListener('click', handleShareCurrentEvent);
+            }
+            closeModalButton.addEventListener('click', closeEventDetails);
+            eventModal.addEventListener('click', (e) => {
+                if (e.target === eventModal) closeEventDetails();
+            });
+            closeImageModalButton.addEventListener('click', closeImageModal);
+            imageDisplayModal.addEventListener('click', (e) => {
+                if (e.target === imageDisplayModal) closeImageModal();
+            });
+
+            // 初期表示同期＆データ取得実行
+            syncViewSwitcherUI();
+            highlightCurrentPageNav();
+            fetchEventsFromGoogleSheet();
+        });
+    </script>
+</body>
+</html>
