@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>千葉イベントカレンダー</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/budoux/bundle/budoux-ja.min.js"></script>
     <script>
         /* Tailwind CSS カスタム設定 */
         tailwind.config = {
@@ -15,7 +14,8 @@
                         'custom-orange': '#FF6600',
                     },
                     fontFamily: {
-                        'hachi': ['"Hachi Maru Pop"', 'Inter', 'sans-serif'],
+                        'hachi': ['"Hachi Maru Pop"', '"Noto Sans JP"', 'Inter', 'sans-serif'],
+                        'body-gothic': ['"Noto Sans JP"', '"Hiragino Kaku Gothic ProN"', '"Yu Gothic"', 'Inter', 'sans-serif'],
                     }
                 }
             }
@@ -24,20 +24,20 @@
     <style>
         /* Google Fonts 読み込み */
         @import url('https://fonts.googleapis.com/css2?family=Hachi+Maru+Pop&display=swap');
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
         body {
-            font-family: 'Hachi Maru Pop', 'Inter', sans-serif;
+            font-family: 'Hachi Maru Pop', 'Noto Sans JP', 'Inter', sans-serif;
             background-color: #FFFFFF;
             color: #333;
             overflow-wrap: break-word;
             word-break: normal;
-            line-break: strict;
         }
 
-        /* 短い見出しタイトルのみ不自然な1文字改行を防ぐ */
-        .text-balance-jp {
-            text-wrap: balance;
+        /* 案1：長文・詳細・日時・住所・説明文は読みやすいゴシック体にする */
+        .font-readable {
+            font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Inter', sans-serif;
         }
 
         /* 横スクロールチップバー用（スクロールバー非表示） */
@@ -179,7 +179,7 @@
             padding: 1.5rem;
             border-radius: 1.25rem;
             box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
-            width: 94%;
+            width: 95%;
             max-width: 460px;
             max-height: 90vh;
             overflow-y: auto;
@@ -216,8 +216,8 @@
 
         @media (max-width: 640px) {
             .modal-content {
-                padding: 1.15rem;
-                width: 95%;
+                padding: 1rem;
+                width: 96%;
             }
         }
 
@@ -250,12 +250,12 @@
 <body class="antialiased">
     <!-- ヘッダーセクション -->
     <header class="w-full py-3 sm:py-4 flex justify-center items-center bg-amber-50 shadow-sm sticky top-0 z-40">
-        <div class="w-full max-w-6xl flex justify-between items-center px-4 sm:px-6 lg:px-8">
+        <div class="w-full max-w-6xl flex justify-between items-center px-3 sm:px-6 lg:px-8">
             <div class="flex items-center gap-2">
                 <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-custom-orange text-white font-bold text-sm shadow-sm">千</span>
                 <div class="flex flex-col">
                     <span class="text-sm sm:text-lg font-bold text-custom-orange font-hachi leading-tight">Chiba Event Calendar</span>
-                    <span class="text-[11px] sm:text-xs text-gray-500">千葉のイベント情報</span>
+                    <span class="text-[11px] sm:text-xs text-gray-500 font-readable">千葉のイベント情報</span>
                 </div>
             </div>
             <nav class="flex space-x-1 sm:space-x-4 text-xs sm:text-base">
@@ -265,9 +265,9 @@
         </div>
     </header>
 
-    <!-- メインコンテンツラッパー -->
-    <div class="min-h-screen flex flex-col items-center px-3 py-4 sm:p-6 lg:p-8">
-        <!-- タイトルセクション（スマホファーストビュー確保のためコンパクト化） -->
+    <!-- メインコンテンツラッパー（案4：スマホ時の外側余白をスリム化して文字横幅を確保） -->
+    <div class="min-h-screen flex flex-col items-center px-2 py-4 sm:p-6 lg:p-8">
+        <!-- タイトルセクション -->
         <section class="w-full max-w-6xl text-center mb-4 sm:mb-7">
             <h2 class="text-xl sm:text-4xl font-extrabold text-custom-orange mb-1.5 sm:mb-4 tracking-tight">Chiba Event Calendar</h2>
             <div class="w-full flex justify-center items-center my-1.5 sm:my-4">
@@ -276,18 +276,18 @@
                 <hr class="border-t-2 sm:border-t-4 border-green-500 w-1/6 rounded-full mx-2.5 opacity-75">
             </div>
             <!-- データソース通知バッジ -->
-            <div id="dataSourceNotice" class="hidden inline-flex items-center gap-1.5 bg-amber-100 text-amber-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border border-amber-300 mt-1">
+            <div id="dataSourceNotice" class="hidden inline-flex items-center gap-1.5 bg-amber-100 text-amber-800 text-[11px] font-semibold font-readable px-2.5 py-0.5 rounded-full border border-amber-300 mt-1">
                 <span>テストデータ表示中（10件）</span>
             </div>
         </section>
 
-        <!-- メイン機能コンテナ（検索フィルター ＋ リスト・カレンダー統合セクション） -->
-        <section id="mainContentSection" class="w-full max-w-6xl p-3 sm:p-7 mb-10 bg-custom-orange bg-opacity-10 rounded-2xl border border-custom-orange border-opacity-40 space-y-3 sm:space-y-4">
+        <!-- メイン機能コンテナ（案4：スマホ内余白をスリム化） -->
+        <section id="mainContentSection" class="w-full max-w-6xl p-2 sm:p-7 mb-10 bg-custom-orange bg-opacity-10 rounded-2xl border border-custom-orange border-opacity-40 space-y-2.5 sm:space-y-4">
 
             <!-- ========================================== -->
-            <!-- 1. 上部：検索＆絞り込みフィルター（ファーストビュー最適化） -->
+            <!-- 1. 上部：検索＆絞り込みフィルター -->
             <!-- ========================================== -->
-            <div class="bg-white rounded-2xl p-3 sm:p-5 border border-orange-200 shadow-sm space-y-3">
+            <div class="bg-white rounded-2xl p-2.5 sm:p-5 border border-orange-200 shadow-sm space-y-3">
                 <!-- キーワード検索バー（16px固定でiOS自動ズーム防止） -->
                 <div class="flex items-center gap-2">
                     <div class="relative flex-1">
@@ -300,7 +300,7 @@
                             type="text"
                             id="searchInput"
                             placeholder="キーワード検索（例：千葉市 グルメ）"
-                            class="w-full pl-9 pr-8 py-2 text-base border border-orange-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-custom-orange focus:border-transparent text-gray-800 placeholder-gray-400"
+                            class="w-full pl-9 pr-8 py-2 text-base font-readable border border-orange-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-custom-orange focus:border-transparent text-gray-800 placeholder-gray-400"
                         >
                         <button
                             id="clearInputBtn"
@@ -326,7 +326,7 @@
                         class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-orange-300 bg-orange-50 text-custom-orange hover:bg-orange-100 cursor-pointer select-none flex items-center gap-1"
                     >
                         <span>今週末（土日）</span>
-                        <span id="thisWeekendRangeLabel" class="text-[11px] font-normal opacity-85"></span>
+                        <span id="thisWeekendRangeLabel" class="text-[11px] font-normal font-readable opacity-85"></span>
                     </button>
                 </div>
 
@@ -350,7 +350,7 @@
                     </div>
                 </div>
 
-                <!-- 詳細フィルター開閉バー ＋ 条件クリア（月・屋内外を収納してファーストビュー確保） -->
+                <!-- 詳細フィルター開閉バー ＋ 条件クリア -->
                 <div class="pt-2 border-t border-orange-100 flex items-center justify-between gap-2">
                     <button
                         id="toggleDetailFilterBtn"
@@ -361,7 +361,7 @@
                     >
                         <span id="detailFilterIcon" class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-custom-orange text-white text-xs font-bold leading-none">+</span>
                         <span>開催月・屋内外でさらに絞り込む</span>
-                        <span id="detailActiveCountBadge" class="hidden bg-custom-orange text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full"></span>
+                        <span id="detailActiveCountBadge" class="hidden bg-custom-orange text-white text-[10px] font-bold font-readable px-1.5 py-0.5 rounded-full"></span>
                     </button>
                     <button
                         id="clearSearchButton"
@@ -372,7 +372,6 @@
 
                 <!-- アコーディオン詳細パネル（開催月複数チップ ＋ 屋内外チップ） -->
                 <div id="detailFilterPanel" class="hidden pt-2.5 border-t border-dashed border-orange-100 space-y-3">
-                    <!-- 開催月チップ（リスト表示時のみ表示・複数選択 OR検索） -->
                     <div id="monthChipsRow">
                         <div class="flex items-center justify-between mb-1">
                             <span class="text-[11px] font-bold text-gray-500">開催月 <span class="text-custom-orange font-normal">（複数選択OK）</span></span>
@@ -383,7 +382,6 @@
                         </div>
                     </div>
 
-                    <!-- 開催場所（屋内外）チップ -->
                     <div>
                         <div class="flex items-center justify-between mb-1">
                             <span class="text-[11px] font-bold text-gray-500">開催場所（屋内・屋外）</span>
@@ -396,11 +394,11 @@
             <!-- ========================================== -->
             <!-- 2. 中段：ステータス＆表示切替コントロールバー -->
             <!-- ========================================== -->
-            <div class="bg-white rounded-2xl px-3.5 py-3 sm:px-5 sm:py-3.5 border border-orange-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="bg-white rounded-2xl px-3 py-2.5 sm:px-5 sm:py-3.5 border border-orange-200 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
                 <!-- 左側：該当件数 ＋ 終了済みを隠すスイッチ -->
                 <div class="flex flex-wrap items-center gap-3 sm:gap-5">
                     <div class="text-sm sm:text-base font-bold text-gray-800">
-                        該当：<span id="searchResultCount" class="text-custom-orange text-lg sm:text-xl">0</span>件
+                        該当：<span id="searchResultCount" class="text-custom-orange text-lg sm:text-xl font-readable">0</span>件
                         <span id="searchModeLabel" class="ml-1 text-xs font-normal text-gray-500"></span>
                     </div>
                     <label for="hidePastEventsToggle" class="inline-flex items-center gap-2 cursor-pointer select-none">
@@ -415,13 +413,13 @@
 
                 <!-- 右側：リスト表示 / カレンダー表示 切り替えピルタブ -->
                 <div class="inline-flex rounded-full bg-orange-50 p-1 border border-custom-orange shadow-sm ml-auto sm:ml-0" role="group" aria-label="表示形式の切り替え">
-                    <button id="listViewBtn" type="button" aria-pressed="true" class="px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-custom-orange text-white transition duration-200 flex items-center gap-1.5">
+                    <button id="listViewBtn" type="button" aria-pressed="true" class="px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-custom-orange text-white transition duration-200 flex items-center gap-1.5">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
                         </svg>
                         <span>リスト表示</span>
                     </button>
-                    <button id="calendarViewBtn" type="button" aria-pressed="false" class="px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-transparent text-custom-orange hover:bg-orange-100 transition duration-200 flex items-center gap-1.5">
+                    <button id="calendarViewBtn" type="button" aria-pressed="false" class="px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-transparent text-custom-orange hover:bg-orange-100 transition duration-200 flex items-center gap-1.5">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                         </svg>
@@ -433,7 +431,7 @@
             <!-- ========================================== -->
             <!-- 3. 下段：メイン表示エリア（リスト表示 ／ カレンダー表示） -->
             <!-- ========================================== -->
-            <div class="bg-white p-3.5 sm:p-6 rounded-2xl border border-custom-orange border-opacity-40 shadow-sm">
+            <div class="bg-white p-2.5 sm:p-6 rounded-2xl border border-custom-orange border-opacity-40 shadow-sm">
                 <!-- カレンダー表示時のみ表示される月移動ナビゲーション -->
                 <div id="calendarModeHeader" class="hidden flex flex-col sm:flex-row justify-between items-center gap-2 mb-4 pb-3 border-b border-orange-100">
                     <div class="flex items-center justify-between w-full sm:w-auto gap-3">
@@ -445,12 +443,12 @@
                             次の月 &gt;
                         </button>
                     </div>
-                    <p id="calendarMonthCountHint" class="text-xs text-gray-500 font-semibold"></p>
+                    <p id="calendarMonthCountHint" class="text-xs text-gray-500 font-semibold font-readable"></p>
                 </div>
 
                 <!-- リスト表示コンテナ（スマホ初期表示・2列グリッドPC対応） -->
                 <div id="event-list-wrapper">
-                    <div id="event-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <div id="event-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <p class="text-gray-500 text-center text-base sm:text-lg font-medium py-8 col-span-full">イベントデータを読み込み中...</p>
                     </div>
 
@@ -471,36 +469,37 @@
             </div>
         </section>
 
-        <!-- サイト紹介セクション -->
-        <section class="w-full max-w-6xl px-4 py-6 sm:p-8 mb-8">
+        <!-- サイト紹介セクション（案2：意味のまとまりごとにinline-blockで自然な改行位置を制御） -->
+        <section class="w-full max-w-6xl px-3 py-6 sm:p-8 mb-8">
             <h3 class="text-xl sm:text-3xl font-bold text-custom-orange mb-3 text-center">私たちのサイトについて</h3>
-            <p class="text-sm sm:text-lg leading-loose text-custom-orange text-center font-medium max-w-xl mx-auto">
-                ちばイベントカレンダーは、千葉の様々なイベント情報がすぐに見つかるサイトです。ぜひお気に入りのイベントを見つけて、お出かけを楽しんでください！
+            <p class="text-sm sm:text-lg leading-loose text-custom-orange text-center font-medium font-readable max-w-xl mx-auto">
+                <span class="inline-block">ちばイベントカレンダーは、</span><span class="inline-block">千葉の様々なイベント情報が</span><span class="inline-block">すぐに見つかるサイトです。</span><br class="hidden sm:inline">
+                <span class="inline-block">ぜひお気に入りのイベントを見つけて、</span><span class="inline-block">お出かけを楽しんでください！</span>
             </p>
         </section>
 
         <!-- フッターセクション -->
         <footer class="w-full max-w-6xl bg-gray-900 text-white shadow-xl rounded-2xl p-5 text-center mt-4 mb-4">
-            <p class="mb-2 text-sm sm:text-base">&copy; <span id="copyrightYear">2026</span> 千葉イベントカレンダー. All rights reserved.</p>
-            <div class="flex justify-center space-x-6 text-xs sm:text-sm">
+            <p class="mb-2 text-sm sm:text-base font-readable">&copy; <span id="copyrightYear">2026</span> 千葉イベントカレンダー. All rights reserved.</p>
+            <div class="flex justify-center space-x-6 text-xs sm:text-sm font-readable">
                 <a href="#" class="text-gray-400 hover:text-white transition duration-300 hover:underline">プライバシーポリシー</a>
                 <a href="#" class="text-gray-400 hover:text-white transition duration-300 hover:underline">利用規約</a>
             </div>
         </footer>
     </div>
 
-    <!-- イベント詳細ポップアップ（スプシ設計図ベース・サイトカラー統一デザイン） -->
+    <!-- イベント詳細ポップアップ（案1：ゴシック体＋案2：カタマリ改行＋案4：スリム余白） -->
     <div id="eventModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalEventTitle">
         <div class="modal-content text-left">
             <!-- 1. イベントタイトル -->
             <div class="mb-2.5">
-                <h3 id="modalEventTitle" class="text-lg sm:text-xl font-extrabold text-custom-orange leading-snug text-balance-jp"></h3>
+                <h3 id="modalEventTitle" class="text-lg sm:text-xl font-extrabold text-custom-orange leading-snug"></h3>
             </div>
 
             <!-- 2. 左：地域名チップ ｜ 中央：サブタイトル ｜ 右：屋内/屋外チップ -->
             <div id="modalMetaHeaderRow" class="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-orange-100">
                 <span id="modalEventAreaChip" class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-custom-orange text-white shadow-sm"></span>
-                <p id="modalEventSubtitle" class="flex-1 text-center text-xs sm:text-sm font-semibold text-gray-600 leading-snug line-clamp-2"></p>
+                <p id="modalEventSubtitle" class="flex-1 text-center text-xs sm:text-sm font-semibold font-readable text-gray-600 leading-snug line-clamp-2"></p>
                 <span id="modalEventLocationChip" class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-orange-50 text-custom-orange border border-orange-300"></span>
             </div>
 
@@ -508,43 +507,43 @@
             <div id="modalImageWrapper" class="mb-3">
                 <button id="modalImagePreviewBtn" type="button" class="group relative w-full overflow-hidden rounded-xl border border-orange-200 bg-orange-50/40 block focus:outline-none focus:ring-2 focus:ring-custom-orange" aria-label="画像を全画面で表示">
                     <img id="modalInlineImage" src="" alt="イベントイメージ" class="w-full h-48 sm:h-56 object-cover transition-transform duration-300 group-hover:scale-105">
-                    <span class="absolute bottom-2 right-2 bg-black/65 text-white text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 backdrop-blur-xs">
+                    <span class="absolute bottom-2 right-2 bg-black/65 text-white text-[11px] font-bold font-readable px-2.5 py-1 rounded-full flex items-center gap-1 backdrop-blur-xs">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
                         タップで拡大
                     </span>
                 </button>
             </div>
 
-            <!-- 4. 日時バー -->
-            <div id="modalDateTimeBox" class="bg-orange-50 border border-orange-200 rounded-xl p-3 mb-2.5">
+            <!-- 4. 日時バー（案2：開始日時と終了日時をカタマリごとに改行制御） -->
+            <div id="modalDateTimeBox" class="bg-orange-50 border border-orange-200 rounded-xl p-2.5 sm:p-3 mb-2.5">
                 <div class="text-[11px] font-bold text-custom-orange mb-0.5">日時</div>
-                <p id="modalEventDateTimeRange" class="text-xs sm:text-sm font-bold text-gray-800 leading-relaxed"></p>
+                <p id="modalEventDateTimeRange" class="text-xs sm:text-sm font-bold font-readable text-gray-800 leading-relaxed"></p>
             </div>
 
             <!-- 5. アクセス（左）＆ 住所・会場（右） ※片方が無い場合はもう片方が全幅に自動拡張 -->
             <div id="modalAccessAddressRow" class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-2.5">
                 <div id="modalAccessBox" class="sm:col-span-5 bg-amber-50/60 border border-orange-200 rounded-xl p-2.5">
                     <div class="text-[11px] font-bold text-custom-orange mb-0.5">アクセス</div>
-                    <p id="modalEventAccessInfo" class="text-xs text-gray-700 leading-relaxed"></p>
+                    <p id="modalEventAccessInfo" class="text-xs font-readable text-gray-700 leading-relaxed"></p>
                 </div>
                 <div id="modalVenueAddressBox" class="sm:col-span-7 bg-amber-50/60 border border-orange-200 rounded-xl p-2.5">
                     <div class="text-[11px] font-bold text-custom-orange mb-0.5">会場・住所</div>
-                    <p id="modalEventVenue" class="text-xs font-bold text-gray-800 leading-snug mb-0.5"></p>
-                    <p id="modalEventAddress" class="text-xs text-gray-600 leading-relaxed"></p>
+                    <p id="modalEventVenue" class="text-xs font-bold font-readable text-gray-800 leading-snug mb-0.5"></p>
+                    <p id="modalEventAddress" class="text-xs font-readable text-gray-600 leading-relaxed"></p>
                 </div>
             </div>
 
             <!-- 6. イベント詳細（補足） -->
-            <div id="modalSupplementBox" class="bg-white border border-orange-200 rounded-xl p-3 mb-2.5">
+            <div id="modalSupplementBox" class="bg-white border border-orange-200 rounded-xl p-2.5 sm:p-3 mb-2.5">
                 <div class="text-[11px] font-bold text-custom-orange mb-1">イベント詳細（補足）</div>
-                <p id="modalEventSupplement" class="text-xs sm:text-sm text-gray-700 leading-relaxed whitespace-pre-line"></p>
+                <p id="modalEventSupplement" class="text-xs sm:text-sm font-readable text-gray-700 leading-relaxed whitespace-pre-line"></p>
             </div>
 
             <!-- 7. 予備枠（予備日・おすすめ対象など） -->
             <div id="modalReserveBox" class="bg-orange-50/50 border border-dashed border-orange-300 rounded-xl p-2.5 mb-3.5">
                 <div class="text-[11px] font-bold text-custom-orange mb-0.5">予備日・その他</div>
-                <p id="modalEventReserveDate" class="text-xs text-gray-700 leading-relaxed"></p>
-                <div id="modalEventRecommendedTags" class="flex flex-wrap gap-1 mt-1.5"></div>
+                <p id="modalEventReserveDate" class="text-xs font-readable text-gray-700 leading-relaxed"></p>
+                <div id="modalEventRecommendedTags" class="flex flex-wrap gap-1 mt-1.5 font-readable"></div>
             </div>
 
             <!-- 8. 下部アクションボタン（有効なボタンだけ自動レイアウト・全幅活用） -->
@@ -874,44 +873,6 @@
         function normalizeText(str) {
             if (str === null || str === undefined) return '';
             return String(str).normalize('NFKC').toLowerCase().trim();
-        }
-
-        // BudouXによる日本語の文節改行（<wbr>挿入）ヘルパー
-        let budouxJaParser = null;
-        function getBudouxParser() {
-            if (budouxJaParser) return budouxJaParser;
-            if (window.budoux && typeof window.budoux.loadDefaultJapaneseParser === 'function') {
-                budouxJaParser = window.budoux.loadDefaultJapaneseParser();
-            }
-            return budouxJaParser;
-        }
-
-        function setPhrasedText(element, text) {
-            if (!element) return;
-            const str = text === null || text === undefined ? '' : String(text);
-            element.replaceChildren();
-            if (!str) return;
-
-            const parser = getBudouxParser();
-            if (!parser) {
-                element.textContent = str;
-                return;
-            }
-
-            // 改行コードを保持しつつ、各行ごとに文節分割して <wbr> を安全に挿入
-            const lines = str.split('\n');
-            lines.forEach((line, lineIdx) => {
-                if (lineIdx > 0) {
-                    element.appendChild(document.createElement('br'));
-                }
-                const chunks = parser.parse(line);
-                chunks.forEach((chunk, chunkIdx) => {
-                    if (chunkIdx > 0) {
-                        element.appendChild(document.createElement('wbr'));
-                    }
-                    element.appendChild(document.createTextNode(chunk));
-                });
-            });
         }
 
         // URL安全性検証（XSS防止）
@@ -1266,7 +1227,7 @@
                 emptyTitle.textContent = '条件に一致するイベントが見つかりませんでした。';
 
                 const emptyHint = document.createElement('p');
-                emptyHint.className = 'text-gray-400 text-xs sm:text-sm';
+                emptyHint.className = 'text-gray-400 text-xs sm:text-sm font-readable';
                 emptyHint.textContent = '別の月やエリアを選ぶか、「条件リセット」をお試しください。';
 
                 emptyBox.appendChild(emptyTitle);
@@ -1284,7 +1245,7 @@
             pageEvents.forEach(event => {
                 const ended = isEventEnded(event, now);
                 const card = document.createElement('article');
-                card.className = `event-card-interactive bg-white border ${ended ? 'border-gray-200 opacity-75' : 'border-orange-200'} rounded-2xl p-4 shadow-sm cursor-pointer flex flex-col justify-between gap-2.5`;
+                card.className = `event-card-interactive bg-white border ${ended ? 'border-gray-200 opacity-75' : 'border-orange-200'} rounded-2xl p-3.5 sm:p-4 shadow-sm cursor-pointer flex flex-col justify-between gap-2.5`;
                 card.setAttribute('tabindex', '0');
                 card.setAttribute('role', 'button');
                 card.addEventListener('click', () => showEventDetails(event));
@@ -1303,7 +1264,7 @@
                 leftBadges.className = 'flex flex-wrap items-center gap-1.5';
 
                 const dateBadge = document.createElement('span');
-                dateBadge.className = 'inline-block bg-orange-100 text-custom-orange text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-lg';
+                dateBadge.className = 'inline-block bg-orange-100 text-custom-orange text-xs sm:text-sm font-bold font-readable px-2.5 py-0.5 rounded-lg';
                 const parsedDate = event['日時'] ? new Date(event['日時']) : null;
                 dateBadge.textContent = parsedDate && !isNaN(parsedDate.getTime())
                     ? parsedDate.toLocaleString('ja-JP', {
@@ -1327,7 +1288,7 @@
 
                 if (ended) {
                     const endedBadge = document.createElement('span');
-                    endedBadge.className = 'inline-block bg-gray-200 text-gray-600 text-[11px] font-bold px-2 py-0.5 rounded-full';
+                    endedBadge.className = 'inline-block bg-gray-200 text-gray-600 text-[11px] font-bold font-readable px-2 py-0.5 rounded-full';
                     endedBadge.textContent = '終了';
                     topRow.appendChild(endedBadge);
                 }
@@ -1337,13 +1298,13 @@
                 bodyDiv.className = 'space-y-1';
 
                 const titleEl = document.createElement('h4');
-                titleEl.className = 'text-base sm:text-lg font-extrabold text-gray-900 leading-snug text-balance-jp';
-                setPhrasedText(titleEl, event['タイトル'] || 'タイトルなし');
+                titleEl.className = 'text-base sm:text-lg font-extrabold text-gray-900 leading-snug';
+                titleEl.textContent = event['タイトル'] || 'タイトルなし';
                 bodyDiv.appendChild(titleEl);
 
                 if (event['会場']) {
                     const venueEl = document.createElement('p');
-                    venueEl.className = 'text-xs sm:text-sm font-semibold text-gray-600 flex items-center gap-1';
+                    venueEl.className = 'text-xs sm:text-sm font-semibold font-readable text-gray-600 flex items-center gap-1';
                     venueEl.textContent = `会場：${event['会場']}`;
                     bodyDiv.appendChild(venueEl);
                 }
@@ -1351,7 +1312,7 @@
                 const summaryText = event['サブタイトル'] || event['補足'] || '';
                 if (summaryText) {
                     const descEl = document.createElement('p');
-                    descEl.className = 'text-xs sm:text-sm text-gray-600 line-clamp-2 leading-relaxed pt-0.5';
+                    descEl.className = 'text-xs sm:text-sm font-readable text-gray-600 line-clamp-2 leading-relaxed pt-0.5';
                     descEl.textContent = summaryText;
                     bodyDiv.appendChild(descEl);
                 }
@@ -1361,7 +1322,7 @@
                 footerRow.className = 'flex items-center justify-between pt-1.5 border-t border-orange-50 text-xs';
 
                 const tagContainer = document.createElement('div');
-                tagContainer.className = 'flex flex-wrap gap-1.5';
+                tagContainer.className = 'flex flex-wrap gap-1.5 font-readable';
                 if (event['おすすめ']) {
                     const tags = String(event['おすすめ']).split(/[、,]/).map(t => t.trim()).filter(Boolean).slice(0, 2);
                     tags.forEach(tag => {
@@ -1462,7 +1423,7 @@
                 dayCell.className = 'calendar-day';
 
                 const dayNumDiv = document.createElement('div');
-                dayNumDiv.className = 'day-number font-semibold text-gray-700 mb-1';
+                dayNumDiv.className = 'day-number font-semibold font-readable text-gray-700 mb-1';
                 dayNumDiv.textContent = String(day);
                 dayCell.appendChild(dayNumDiv);
 
@@ -1482,7 +1443,7 @@
                 dayEvents.forEach(event => {
                     const eventItem = document.createElement('button');
                     eventItem.type = 'button';
-                    eventItem.className = 'event-item';
+                    eventItem.className = 'event-item font-readable';
                     eventItem.textContent = event['タイトル'] || 'イベント';
                     eventItem.addEventListener('click', () => showEventDetails(event));
                     dayCell.appendChild(eventItem);
@@ -1509,8 +1470,8 @@
             const calendarModeHeader = document.getElementById('calendarModeHeader');
             const monthChipsRow = document.getElementById('monthChipsRow');
 
-            const activeClass = 'px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-custom-orange text-white transition duration-200 flex items-center gap-1.5';
-            const inactiveClass = 'px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-transparent text-custom-orange hover:bg-orange-100 transition duration-200 flex items-center gap-1.5';
+            const activeClass = 'px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-custom-orange text-white transition duration-200 flex items-center gap-1.5';
+            const inactiveClass = 'px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-transparent text-custom-orange hover:bg-orange-100 transition duration-200 flex items-center gap-1.5';
 
             if (currentViewMode === 'list') {
                 listViewBtn.className = activeClass;
@@ -1617,14 +1578,14 @@
             return '';
         }
 
-        // 日時フォーマット（開始〜終了を自然な改行単位で整形）
-        function formatModalDateTime(event) {
+        // 案2：日時フォーマット（開始〜終了をカタマリごとに分けて不自然な位置で切れないよう整形）
+        function getModalDateTimeParts(event) {
             const startRaw = event['日時'];
             const endRaw = event['終了日時'];
-            if (!startRaw || startRaw === 'なし') return '';
+            if (!startRaw || startRaw === 'なし') return null;
 
             const startDate = new Date(startRaw);
-            if (isNaN(startDate.getTime())) return String(startRaw);
+            if (isNaN(startDate.getTime())) return { startPart: String(startRaw), endPart: '' };
 
             const startStr = startDate.toLocaleString('ja-JP', {
                 year: 'numeric',
@@ -1635,10 +1596,10 @@
                 minute: '2-digit'
             });
 
-            if (!endRaw || endRaw === 'なし') return startStr;
+            if (!endRaw || endRaw === 'なし') return { startPart: startStr, endPart: '' };
 
             const endDate = new Date(endRaw);
-            if (isNaN(endDate.getTime())) return `${startStr} 〜 ${endRaw}`;
+            if (isNaN(endDate.getTime())) return { startPart: startStr, endPart: String(endRaw) };
 
             const isSameDay =
                 startDate.getFullYear() === endDate.getFullYear() &&
@@ -1656,7 +1617,14 @@
                     minute: '2-digit'
                 });
 
-            return `${startStr} 〜 ${endStr}`;
+            return { startPart: startStr, endPart: endStr };
+        }
+
+        // 共有用のプレーンテキスト日時文字列
+        function formatModalDateTimePlain(event) {
+            const parts = getModalDateTimeParts(event);
+            if (!parts) return '';
+            return parts.endPart ? `${parts.startPart} 〜 ${parts.endPart}` : parts.startPart;
         }
 
         // 有効な文字列値かチェック（「なし」「未定」等は空扱い）
@@ -1673,7 +1641,7 @@
 
             // 1. タイトル
             const titleEl = document.getElementById('modalEventTitle');
-            setPhrasedText(titleEl, getCleanValue(event['タイトル']) || 'イベント詳細');
+            titleEl.textContent = getCleanValue(event['タイトル']) || 'イベント詳細';
 
             // 2. メタ行（地域チップ・サブタイトル・屋内外チップ）
             const metaRow = document.getElementById('modalMetaHeaderRow');
@@ -1730,12 +1698,23 @@
                 imgWrapper.classList.add('hidden');
             }
 
-            // 4. 日時バー
+            // 4. 日時バー（案2：開始日時〜 と 終了日時 をそれぞれinline-blockのカタマリに）
             const dateTimeBox = document.getElementById('modalDateTimeBox');
             const dateTimeRangeEl = document.getElementById('modalEventDateTimeRange');
-            const formattedDt = formatModalDateTime(event);
-            if (formattedDt) {
-                dateTimeRangeEl.textContent = formattedDt;
+            const dtParts = getModalDateTimeParts(event);
+            dateTimeRangeEl.replaceChildren();
+            if (dtParts) {
+                const startSpan = document.createElement('span');
+                startSpan.className = 'inline-block';
+                startSpan.textContent = dtParts.endPart ? `${dtParts.startPart} 〜 ` : dtParts.startPart;
+                dateTimeRangeEl.appendChild(startSpan);
+
+                if (dtParts.endPart) {
+                    const endSpan = document.createElement('span');
+                    endSpan.className = 'inline-block';
+                    endSpan.textContent = dtParts.endPart;
+                    dateTimeRangeEl.appendChild(endSpan);
+                }
                 dateTimeBox.classList.remove('hidden');
             } else {
                 dateTimeBox.classList.add('hidden');
@@ -1852,7 +1831,7 @@
             if (!currentModalEvent) return;
             const shareBtnLabel = document.getElementById('modalShareBtnLabel');
             const title = getCleanValue(currentModalEvent['タイトル']) || '千葉イベント情報';
-            const dt = formatModalDateTime(currentModalEvent);
+            const dt = formatModalDateTimePlain(currentModalEvent);
             const venue = getCleanValue(currentModalEvent['会場']);
             const hpUrl = getCleanValue(currentModalEvent['イベントホームページ']);
             const shareUrl = isSafeHttpUrl(hpUrl) ? hpUrl : window.location.href;
