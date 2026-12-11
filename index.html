@@ -562,11 +562,11 @@
 
             <!-- 8. 下部アクションボタン（有効なボタンだけ自動レイアウト・全幅活用） -->
             <div id="modalActionButtonsWrapper" class="space-y-2 pt-1">
-                <!-- 上段中央：公式サイト -->
+                <!-- 上段中央：公式（公式サイト・Instagram共通表記） -->
                 <div id="modalOfficialSiteRow" class="flex justify-center">
                     <a id="modalOfficialSiteBtn" href="#" target="_blank" rel="noopener noreferrer" class="w-4/5 sm:w-2/3 py-2.5 px-4 rounded-xl bg-custom-orange hover:bg-opacity-90 active:scale-95 text-white font-bold text-xs sm:text-sm text-center shadow-sm transition flex items-center justify-center gap-1.5">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
-                        <span>公式サイト</span>
+                        <span>公式</span>
                     </a>
                 </div>
 
@@ -1535,6 +1535,7 @@
                     dataSourceNotice.classList.remove('hidden');
                 }
                 applyFiltersAndRender();
+                openEventFromUrlParam();
             };
 
             try {
@@ -1650,9 +1651,70 @@
             return s;
         }
 
+        // イベント固有の共有用スラッグIDを生成（タイトル＋開始日）
+        function buildEventShareId(event) {
+            const title = getCleanValue(event['タイトル']) || 'event';
+            const rawDate = getCleanValue(event['日時']);
+            const datePart = rawDate ? rawDate.slice(0, 10) : '';
+            return [title, datePart].filter(Boolean).join('_');
+        }
+
+        // 共有用の千葉イベントカレンダー個別URLを生成
+        function buildEventShareUrl(event) {
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.set('event', buildEventShareId(event));
+                return url.toString();
+            } catch (_) {
+                return window.location.href;
+            }
+        }
+
+        // ブラウザのアドレスバーURLを同期（モーダル開閉時に ?event= を付与・削除）
+        function syncBrowserEventUrl(eventOrNull) {
+            try {
+                if (!window.history || !window.history.replaceState) return;
+                const url = new URL(window.location.href);
+                if (eventOrNull) {
+                    url.searchParams.set('event', buildEventShareId(eventOrNull));
+                } else {
+                    url.searchParams.delete('event');
+                }
+                window.history.replaceState(null, '', url.toString());
+            } catch (_) {
+                // sandbox環境などでhistory操作が制限される場合は無視
+            }
+        }
+
+        // URLパラメータ（?event=...）が指定されていれば該当イベントの詳細モーダルを自動で開く
+        function openEventFromUrlParam() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const targetId = params.get('event');
+                if (!targetId || allEvents.length === 0) return;
+
+                const matchedEvent = allEvents.find(ev => buildEventShareId(ev) === targetId)
+                    || allEvents.find(ev => getCleanValue(ev['タイトル']) === targetId);
+
+                if (matchedEvent) {
+                    const startDate = new Date(matchedEvent['日時']);
+                    if (!isNaN(startDate.getTime())) {
+                        currentCalendarDate = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+                        if (currentViewMode === 'calendar') {
+                            applyFiltersAndRender();
+                        }
+                    }
+                    showEventDetails(matchedEvent);
+                }
+            } catch (_) {
+                // URL解析エラー時は通常表示のまま
+            }
+        }
+
         // イベント詳細モーダルを表示（空データは非表示にし残りの枠を最大限活用）
         function showEventDetails(event) {
             currentModalEvent = event;
+            syncBrowserEventUrl(event);
             const ended = isEventEnded(event, new Date());
             const modalContentBox = eventModal.querySelector('.modal-content');
             if (modalContentBox) {
@@ -1847,21 +1909,24 @@
             eventModal.classList.add('show');
         }
 
-        // スマホ標準共有シート（Web Share API）またはクリップボードコピー
+        // スマホ標準共有シート（Web Share API）またはクリップボードコピー（千葉イベントカレンダーの個別URLを共有）
         async function handleShareCurrentEvent() {
             if (!currentModalEvent) return;
             const shareBtnLabel = document.getElementById('modalShareBtnLabel');
             const title = getCleanValue(currentModalEvent['タイトル']) || '千葉イベント情報';
             const dt = formatModalDateTimePlain(currentModalEvent);
             const venue = getCleanValue(currentModalEvent['会場']);
-            const hpUrl = getCleanValue(currentModalEvent['イベントホームページ']);
-            const shareUrl = isSafeHttpUrl(hpUrl) ? hpUrl : window.location.href;
-            const shareText = [title, dt ? `日時: ${dt}` : '', venue ? `会場: ${venue}` : ''].filter(Boolean).join('\n');
+            const shareUrl = buildEventShareUrl(currentModalEvent);
+            const shareText = [
+                `【千葉イベントカレンダー】${title}`,
+                dt ? `日時: ${dt}` : '',
+                venue ? `会場: ${venue}` : ''
+            ].filter(Boolean).join('\n');
 
             if (navigator.share) {
                 try {
                     await navigator.share({
-                        title,
+                        title: `${title} | 千葉イベントカレンダー`,
                         text: shareText,
                         url: shareUrl
                     });
@@ -1871,7 +1936,7 @@
                 }
             }
 
-            // PCなどWeb Share API非対応環境ではテキスト＋URLをコピー
+            // PCなどWeb Share API非対応環境ではテキスト＋個別URLをコピー
             try {
                 const copyPayload = `${shareText}\n${shareUrl}`;
                 const tempTextarea = document.createElement('textarea');
@@ -1884,7 +1949,7 @@
                 document.body.removeChild(tempTextarea);
 
                 if (shareBtnLabel) {
-                    shareBtnLabel.textContent = 'コピー完了！';
+                    shareBtnLabel.textContent = 'URLコピー完了！';
                     setTimeout(() => {
                         shareBtnLabel.textContent = '共有';
                     }, 2000);
@@ -1900,6 +1965,7 @@
             if (modalContentBox) {
                 modalContentBox.classList.remove('event-ended-grayscale');
             }
+            syncBrowserEventUrl(null);
             currentModalEvent = null;
         }
 
