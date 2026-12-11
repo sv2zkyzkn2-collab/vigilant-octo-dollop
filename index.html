@@ -143,6 +143,20 @@
             background-color: #fbbf24;
             color: #7c2d12;
         }
+        .calendar-day .event-item.is-ended {
+            background-color: #e5e7eb;
+            color: #6b7280;
+            filter: grayscale(100%);
+        }
+        .calendar-day .event-item.is-ended:hover {
+            background-color: #d1d5db;
+            color: #4b5563;
+        }
+
+        /* 終了済みイベント全体のモノトーン化（カード・詳細モーダル共通） */
+        .event-ended-grayscale {
+            filter: grayscale(100%);
+        }
 
         /* リスト・検索カード共通ホバー演出 */
         .event-card-interactive {
@@ -1245,7 +1259,7 @@
             pageEvents.forEach(event => {
                 const ended = isEventEnded(event, now);
                 const card = document.createElement('article');
-                card.className = `event-card-interactive bg-white border ${ended ? 'border-gray-200 opacity-75' : 'border-orange-200'} rounded-2xl p-3.5 sm:p-4 shadow-sm cursor-pointer flex flex-col justify-between gap-2.5`;
+                card.className = `event-card-interactive bg-white border ${ended ? 'event-ended-grayscale border-gray-300 bg-gray-50/70 opacity-80' : 'border-orange-200'} rounded-2xl p-3.5 sm:p-4 shadow-sm cursor-pointer flex flex-col justify-between gap-2.5`;
                 card.setAttribute('tabindex', '0');
                 card.setAttribute('role', 'button');
                 card.addEventListener('click', () => showEventDetails(event));
@@ -1441,9 +1455,10 @@
                 monthHitCount += dayEvents.length;
 
                 dayEvents.forEach(event => {
+                    const ended = isEventEnded(event, new Date());
                     const eventItem = document.createElement('button');
                     eventItem.type = 'button';
-                    eventItem.className = 'event-item font-readable';
+                    eventItem.className = `event-item font-readable ${ended ? 'is-ended' : ''}`;
                     eventItem.textContent = event['タイトル'] || 'イベント';
                     eventItem.addEventListener('click', () => showEventDetails(event));
                     dayCell.appendChild(eventItem);
@@ -1638,10 +1653,16 @@
         // イベント詳細モーダルを表示（空データは非表示にし残りの枠を最大限活用）
         function showEventDetails(event) {
             currentModalEvent = event;
+            const ended = isEventEnded(event, new Date());
+            const modalContentBox = eventModal.querySelector('.modal-content');
+            if (modalContentBox) {
+                modalContentBox.classList.toggle('event-ended-grayscale', ended);
+            }
 
             // 1. タイトル
             const titleEl = document.getElementById('modalEventTitle');
-            titleEl.textContent = getCleanValue(event['タイトル']) || 'イベント詳細';
+            const cleanTitle = getCleanValue(event['タイトル']) || 'イベント詳細';
+            titleEl.textContent = ended ? `【終了】${cleanTitle}` : cleanTitle;
 
             // 2. メタ行（地域チップ・サブタイトル・屋内外チップ）
             const metaRow = document.getElementById('modalMetaHeaderRow');
@@ -1875,6 +1896,10 @@
 
         function closeEventDetails() {
             eventModal.classList.remove('show');
+            const modalContentBox = eventModal.querySelector('.modal-content');
+            if (modalContentBox) {
+                modalContentBox.classList.remove('event-ended-grayscale');
+            }
             currentModalEvent = null;
         }
 
