@@ -30,15 +30,14 @@
             font-family: 'Hachi Maru Pop', 'Inter', sans-serif;
             background-color: #FFFFFF;
             color: #333;
-            overflow-wrap: anywhere;
-            word-break: auto-phrase;
+            overflow-wrap: break-word;
+            word-break: normal;
             line-break: strict;
         }
 
-        /* 見出しやタイトルの不自然な1文字改行を防ぐ */
+        /* 短い見出しタイトルのみ不自然な1文字改行を防ぐ */
         .text-balance-jp {
             text-wrap: balance;
-            word-break: auto-phrase;
         }
 
         /* 横スクロールチップバー用（スクロールバー非表示） */
@@ -475,7 +474,7 @@
         <!-- サイト紹介セクション -->
         <section class="w-full max-w-6xl px-4 py-6 sm:p-8 mb-8">
             <h3 class="text-xl sm:text-3xl font-bold text-custom-orange mb-3 text-center">私たちのサイトについて</h3>
-            <p class="js-budoux text-sm sm:text-lg leading-loose text-custom-orange text-center font-medium max-w-xl mx-auto">
+            <p class="text-sm sm:text-lg leading-loose text-custom-orange text-center font-medium max-w-xl mx-auto">
                 ちばイベントカレンダーは、千葉の様々なイベント情報がすぐに見つかるサイトです。ぜひお気に入りのイベントを見つけて、お出かけを楽しんでください！
             </p>
         </section>
@@ -501,7 +500,7 @@
             <!-- 2. 左：地域名チップ ｜ 中央：サブタイトル ｜ 右：屋内/屋外チップ -->
             <div id="modalMetaHeaderRow" class="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-orange-100">
                 <span id="modalEventAreaChip" class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-custom-orange text-white shadow-sm"></span>
-                <p id="modalEventSubtitle" class="flex-1 text-center text-xs sm:text-sm font-semibold text-gray-600 leading-snug line-clamp-2 text-balance-jp"></p>
+                <p id="modalEventSubtitle" class="flex-1 text-center text-xs sm:text-sm font-semibold text-gray-600 leading-snug line-clamp-2"></p>
                 <span id="modalEventLocationChip" class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-orange-50 text-custom-orange border border-orange-300"></span>
             </div>
 
@@ -1345,7 +1344,7 @@
                 if (event['会場']) {
                     const venueEl = document.createElement('p');
                     venueEl.className = 'text-xs sm:text-sm font-semibold text-gray-600 flex items-center gap-1';
-                    setPhrasedText(venueEl, `会場：${event['会場']}`);
+                    venueEl.textContent = `会場：${event['会場']}`;
                     bodyDiv.appendChild(venueEl);
                 }
 
@@ -1353,7 +1352,7 @@
                 if (summaryText) {
                     const descEl = document.createElement('p');
                     descEl.className = 'text-xs sm:text-sm text-gray-600 line-clamp-2 leading-relaxed pt-0.5';
-                    setPhrasedText(descEl, summaryText);
+                    descEl.textContent = summaryText;
                     bodyDiv.appendChild(descEl);
                 }
 
@@ -1694,7 +1693,7 @@
             }
 
             if (subVal) {
-                setPhrasedText(subtitleEl, subVal);
+                subtitleEl.textContent = subVal;
                 subtitleEl.classList.remove('hidden');
             } else {
                 subtitleEl.classList.add('hidden');
@@ -1756,7 +1755,7 @@
             const hasVenueOrAddr = Boolean(venueVal || addressVal);
 
             if (accessVal) {
-                setPhrasedText(accessInfoEl, accessVal);
+                accessInfoEl.textContent = accessVal;
                 accessBox.classList.remove('hidden');
                 accessBox.className = hasVenueOrAddr
                     ? 'sm:col-span-5 bg-amber-50/60 border border-orange-200 rounded-xl p-2.5'
@@ -1766,9 +1765,9 @@
             }
 
             if (hasVenueOrAddr) {
-                setPhrasedText(venueEl, venueVal);
+                venueEl.textContent = venueVal;
                 venueEl.classList.toggle('hidden', !venueVal);
-                setPhrasedText(addressEl, addressVal);
+                addressEl.textContent = addressVal;
                 addressEl.classList.toggle('hidden', !addressVal);
                 venueAddressBox.classList.remove('hidden');
                 venueAddressBox.className = accessVal
@@ -1785,7 +1784,7 @@
             const supplementEl = document.getElementById('modalEventSupplement');
             const suppVal = getCleanValue(event['補足']);
             if (suppVal) {
-                setPhrasedText(supplementEl, suppVal);
+                supplementEl.textContent = suppVal;
                 supplementBox.classList.remove('hidden');
             } else {
                 supplementBox.classList.add('hidden');
@@ -1809,7 +1808,7 @@
             }
 
             if (reserveVal) {
-                setPhrasedText(reserveEl, `予備日：${reserveVal}`);
+                reserveEl.textContent = `予備日：${reserveVal}`;
                 reserveEl.classList.remove('hidden');
             } else {
                 reserveEl.classList.add('hidden');
@@ -2130,9 +2129,6 @@
             });
 
             // データ読み込み＆ナビゲーション現在地ハイライト
-            document.querySelectorAll('.js-budoux').forEach(el => {
-                setPhrasedText(el, el.textContent.trim());
-            });
             fetchEventsFromGoogleSheet();
             highlightCurrentPageNav();
         });
