@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>千葉イベントカレンダー</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/budoux/bundle/budoux-ja.min.js"></script>
     <script>
         /* Tailwind CSS カスタム設定 */
         tailwind.config = {
@@ -29,6 +30,15 @@
             font-family: 'Hachi Maru Pop', 'Inter', sans-serif;
             background-color: #FFFFFF;
             color: #333;
+            overflow-wrap: anywhere;
+            word-break: auto-phrase;
+            line-break: strict;
+        }
+
+        /* 見出しやタイトルの不自然な1文字改行を防ぐ */
+        .text-balance-jp {
+            text-wrap: balance;
+            word-break: auto-phrase;
         }
 
         /* 横スクロールチップバー用（スクロールバー非表示） */
@@ -463,10 +473,10 @@
         </section>
 
         <!-- サイト紹介セクション -->
-        <section class="w-full max-w-6xl p-4 sm:p-6 mb-8">
+        <section class="w-full max-w-6xl px-4 py-6 sm:p-8 mb-8">
             <h3 class="text-xl sm:text-3xl font-bold text-custom-orange mb-3 text-center">私たちのサイトについて</h3>
-            <p class="text-sm sm:text-lg leading-relaxed text-custom-orange text-center font-medium">
-                ちばイベントカレンダーは、<br>千葉の様々なイベントがすぐわかります。<br>ぜひ行きたいイベントを見つけてください。
+            <p class="js-budoux text-sm sm:text-lg leading-loose text-custom-orange text-center font-medium max-w-xl mx-auto">
+                ちばイベントカレンダーは、千葉の様々なイベント情報がすぐに見つかるサイトです。ぜひお気に入りのイベントを見つけて、お出かけを楽しんでください！
             </p>
         </section>
 
@@ -483,17 +493,15 @@
     <!-- イベント詳細ポップアップ（スプシ設計図ベース・サイトカラー統一デザイン） -->
     <div id="eventModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalEventTitle">
         <div class="modal-content text-left">
-            <button class="modal-close-button" id="closeModal" type="button" aria-label="閉じる">&times;</button>
-
             <!-- 1. イベントタイトル -->
-            <div class="pr-8 mb-2.5">
-                <h3 id="modalEventTitle" class="text-lg sm:text-xl font-extrabold text-custom-orange leading-snug"></h3>
+            <div class="mb-2.5">
+                <h3 id="modalEventTitle" class="text-lg sm:text-xl font-extrabold text-custom-orange leading-snug text-balance-jp"></h3>
             </div>
 
             <!-- 2. 左：地域名チップ ｜ 中央：サブタイトル ｜ 右：屋内/屋外チップ -->
-            <div class="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-orange-100">
+            <div id="modalMetaHeaderRow" class="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-orange-100">
                 <span id="modalEventAreaChip" class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-custom-orange text-white shadow-sm"></span>
-                <p id="modalEventSubtitle" class="flex-1 text-center text-xs sm:text-sm font-semibold text-gray-600 leading-snug line-clamp-2"></p>
+                <p id="modalEventSubtitle" class="flex-1 text-center text-xs sm:text-sm font-semibold text-gray-600 leading-snug line-clamp-2 text-balance-jp"></p>
                 <span id="modalEventLocationChip" class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-orange-50 text-custom-orange border border-orange-300"></span>
             </div>
 
@@ -509,26 +517,26 @@
             </div>
 
             <!-- 4. 日時バー -->
-            <div class="bg-orange-50 border border-orange-200 rounded-xl p-3 mb-2.5">
+            <div id="modalDateTimeBox" class="bg-orange-50 border border-orange-200 rounded-xl p-3 mb-2.5">
                 <div class="text-[11px] font-bold text-custom-orange mb-0.5">日時</div>
                 <p id="modalEventDateTimeRange" class="text-xs sm:text-sm font-bold text-gray-800 leading-relaxed"></p>
             </div>
 
-            <!-- 5. アクセス（左）＆ 住所・会場（右） -->
-            <div class="grid grid-cols-12 gap-2 mb-2.5">
-                <div class="col-span-5 bg-amber-50/60 border border-orange-200 rounded-xl p-2.5">
+            <!-- 5. アクセス（左）＆ 住所・会場（右） ※片方が無い場合はもう片方が全幅に自動拡張 -->
+            <div id="modalAccessAddressRow" class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-2.5">
+                <div id="modalAccessBox" class="sm:col-span-5 bg-amber-50/60 border border-orange-200 rounded-xl p-2.5">
                     <div class="text-[11px] font-bold text-custom-orange mb-0.5">アクセス</div>
-                    <p id="modalEventAccessInfo" class="text-xs text-gray-700 leading-relaxed break-words"></p>
+                    <p id="modalEventAccessInfo" class="text-xs text-gray-700 leading-relaxed"></p>
                 </div>
-                <div class="col-span-7 bg-amber-50/60 border border-orange-200 rounded-xl p-2.5">
+                <div id="modalVenueAddressBox" class="sm:col-span-7 bg-amber-50/60 border border-orange-200 rounded-xl p-2.5">
                     <div class="text-[11px] font-bold text-custom-orange mb-0.5">会場・住所</div>
                     <p id="modalEventVenue" class="text-xs font-bold text-gray-800 leading-snug mb-0.5"></p>
-                    <p id="modalEventAddress" class="text-xs text-gray-600 leading-relaxed break-words"></p>
+                    <p id="modalEventAddress" class="text-xs text-gray-600 leading-relaxed"></p>
                 </div>
             </div>
 
             <!-- 6. イベント詳細（補足） -->
-            <div class="bg-white border border-orange-200 rounded-xl p-3 mb-2.5">
+            <div id="modalSupplementBox" class="bg-white border border-orange-200 rounded-xl p-3 mb-2.5">
                 <div class="text-[11px] font-bold text-custom-orange mb-1">イベント詳細（補足）</div>
                 <p id="modalEventSupplement" class="text-xs sm:text-sm text-gray-700 leading-relaxed whitespace-pre-line"></p>
             </div>
@@ -540,18 +548,18 @@
                 <div id="modalEventRecommendedTags" class="flex flex-wrap gap-1 mt-1.5"></div>
             </div>
 
-            <!-- 8. 下部アクションボタン（上段中央：公式サイト ／ 下段左右：共有・Googleマップ） -->
-            <div class="space-y-2 pt-1">
+            <!-- 8. 下部アクションボタン（有効なボタンだけ自動レイアウト・全幅活用） -->
+            <div id="modalActionButtonsWrapper" class="space-y-2 pt-1">
                 <!-- 上段中央：公式サイト -->
-                <div class="flex justify-center">
+                <div id="modalOfficialSiteRow" class="flex justify-center">
                     <a id="modalOfficialSiteBtn" href="#" target="_blank" rel="noopener noreferrer" class="w-4/5 sm:w-2/3 py-2.5 px-4 rounded-xl bg-custom-orange hover:bg-opacity-90 active:scale-95 text-white font-bold text-xs sm:text-sm text-center shadow-sm transition flex items-center justify-center gap-1.5">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
                         <span>公式サイト</span>
                     </a>
                 </div>
 
-                <!-- 下段左右：共有 ＆ Googleマップ -->
-                <div class="grid grid-cols-2 gap-2">
+                <!-- 下段左右：共有 ＆ Googleマップ（Googleマップが無い場合は共有ボタンが横幅いっぱいに拡張） -->
+                <div id="modalBottomActionGrid" class="grid grid-cols-2 gap-2">
                     <button id="modalShareBtn" type="button" class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 active:scale-95 text-custom-orange border border-orange-300 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
                         <span id="modalShareBtnLabel">共有</span>
@@ -867,6 +875,44 @@
         function normalizeText(str) {
             if (str === null || str === undefined) return '';
             return String(str).normalize('NFKC').toLowerCase().trim();
+        }
+
+        // BudouXによる日本語の文節改行（<wbr>挿入）ヘルパー
+        let budouxJaParser = null;
+        function getBudouxParser() {
+            if (budouxJaParser) return budouxJaParser;
+            if (window.budoux && typeof window.budoux.loadDefaultJapaneseParser === 'function') {
+                budouxJaParser = window.budoux.loadDefaultJapaneseParser();
+            }
+            return budouxJaParser;
+        }
+
+        function setPhrasedText(element, text) {
+            if (!element) return;
+            const str = text === null || text === undefined ? '' : String(text);
+            element.replaceChildren();
+            if (!str) return;
+
+            const parser = getBudouxParser();
+            if (!parser) {
+                element.textContent = str;
+                return;
+            }
+
+            // 改行コードを保持しつつ、各行ごとに文節分割して <wbr> を安全に挿入
+            const lines = str.split('\n');
+            lines.forEach((line, lineIdx) => {
+                if (lineIdx > 0) {
+                    element.appendChild(document.createElement('br'));
+                }
+                const chunks = parser.parse(line);
+                chunks.forEach((chunk, chunkIdx) => {
+                    if (chunkIdx > 0) {
+                        element.appendChild(document.createElement('wbr'));
+                    }
+                    element.appendChild(document.createTextNode(chunk));
+                });
+            });
         }
 
         // URL安全性検証（XSS防止）
@@ -1292,14 +1338,14 @@
                 bodyDiv.className = 'space-y-1';
 
                 const titleEl = document.createElement('h4');
-                titleEl.className = 'text-base sm:text-lg font-extrabold text-gray-900 leading-snug';
-                titleEl.textContent = event['タイトル'] || 'タイトルなし';
+                titleEl.className = 'text-base sm:text-lg font-extrabold text-gray-900 leading-snug text-balance-jp';
+                setPhrasedText(titleEl, event['タイトル'] || 'タイトルなし');
                 bodyDiv.appendChild(titleEl);
 
                 if (event['会場']) {
                     const venueEl = document.createElement('p');
                     venueEl.className = 'text-xs sm:text-sm font-semibold text-gray-600 flex items-center gap-1';
-                    venueEl.textContent = `会場：${event['会場']}`;
+                    setPhrasedText(venueEl, `会場：${event['会場']}`);
                     bodyDiv.appendChild(venueEl);
                 }
 
@@ -1307,7 +1353,7 @@
                 if (summaryText) {
                     const descEl = document.createElement('p');
                     descEl.className = 'text-xs sm:text-sm text-gray-600 line-clamp-2 leading-relaxed pt-0.5';
-                    descEl.textContent = summaryText;
+                    setPhrasedText(descEl, summaryText);
                     bodyDiv.appendChild(descEl);
                 }
 
@@ -1422,20 +1468,21 @@
                 dayCell.appendChild(dayNumDiv);
 
                 const dayEvents = eventsSource.filter(event => {
-                    if (!event['日時']) return false;
-                    const eventDate = new Date(event['日時']);
-                    return (
-                        !isNaN(eventDate.getTime()) &&
-                        eventDate.getFullYear() === year &&
-                        eventDate.getMonth() === month &&
-                        eventDate.getDate() === day
-                    );
+                    try {
+                        const eventDate = new Date(event['日時']);
+                        return eventDate.getFullYear() === year &&
+                               eventDate.getMonth() === month &&
+                               eventDate.getDate() === day;
+                    } catch (_) {
+                        return false;
+                    }
                 });
 
                 monthHitCount += dayEvents.length;
 
                 dayEvents.forEach(event => {
-                    const eventItem = document.createElement('div');
+                    const eventItem = document.createElement('button');
+                    eventItem.type = 'button';
                     eventItem.className = 'event-item';
                     eventItem.textContent = event['タイトル'] || 'イベント';
                     eventItem.addEventListener('click', () => showEventDetails(event));
@@ -1446,273 +1493,376 @@
             }
 
             if (calendarMonthCountHint) {
-                calendarMonthCountHint.textContent = `この月の該当イベント：${monthHitCount}件`;
+                calendarMonthCountHint.textContent = monthHitCount > 0
+                    ? `この月の該当イベント：${monthHitCount}件`
+                    : 'この月の該当イベントはありません';
             }
         }
 
         // ==========================================
-        // 表示モード切り替え（リスト表示 ⇄ カレンダー表示）
+        // 表示モード切替（リスト表示 ⇄ カレンダー表示）
         // ==========================================
         function syncViewSwitcherUI() {
             const listViewBtn = document.getElementById('listViewBtn');
             const calendarViewBtn = document.getElementById('calendarViewBtn');
-            const eventListWrapper = document.getElementById('event-list-wrapper');
-            const eventCalendarDiv = document.getElementById('event-calendar');
-            const monthChipsRow = document.getElementById('monthChipsRow');
+            const listWrapper = document.getElementById('event-list-wrapper');
+            const calendarDiv = document.getElementById('event-calendar');
             const calendarModeHeader = document.getElementById('calendarModeHeader');
+            const monthChipsRow = document.getElementById('monthChipsRow');
+
+            const activeClass = 'px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-custom-orange text-white transition duration-200 flex items-center gap-1.5';
+            const inactiveClass = 'px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-transparent text-custom-orange hover:bg-orange-100 transition duration-200 flex items-center gap-1.5';
 
             if (currentViewMode === 'list') {
-                listViewBtn.className = 'px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-custom-orange text-white transition duration-200 flex items-center gap-1.5';
+                listViewBtn.className = activeClass;
                 listViewBtn.setAttribute('aria-pressed', 'true');
-                calendarViewBtn.className = 'px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-transparent text-custom-orange hover:bg-orange-100 transition duration-200 flex items-center gap-1.5';
+                calendarViewBtn.className = inactiveClass;
                 calendarViewBtn.setAttribute('aria-pressed', 'false');
 
-                eventListWrapper.classList.remove('hidden');
-                if (monthChipsRow) monthChipsRow.classList.remove('hidden');
-                eventCalendarDiv.classList.add('hidden');
+                listWrapper.classList.remove('hidden');
+                calendarDiv.classList.add('hidden');
                 calendarModeHeader.classList.add('hidden');
+                if (monthChipsRow) monthChipsRow.classList.remove('hidden');
             } else {
-                calendarViewBtn.className = 'px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-custom-orange text-white transition duration-200 flex items-center gap-1.5';
+                calendarViewBtn.className = activeClass;
                 calendarViewBtn.setAttribute('aria-pressed', 'true');
-                listViewBtn.className = 'px-3.5 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-transparent text-custom-orange hover:bg-orange-100 transition duration-200 flex items-center gap-1.5';
+                listViewBtn.className = inactiveClass;
                 listViewBtn.setAttribute('aria-pressed', 'false');
 
-                eventCalendarDiv.classList.remove('hidden');
+                listWrapper.classList.add('hidden');
+                calendarDiv.classList.remove('hidden');
                 calendarModeHeader.classList.remove('hidden');
-                eventListWrapper.classList.add('hidden');
                 if (monthChipsRow) monthChipsRow.classList.add('hidden');
             }
+            updateDetailFilterBadge();
         }
 
         function switchViewMode(mode) {
-            if (currentViewMode === mode) return;
+            if (mode !== 'list' && mode !== 'calendar') return;
             currentViewMode = mode;
-
-            if (mode === 'calendar' && selectedMonths.size === 1) {
-                const onlyMonth = Array.from(selectedMonths)[0];
-                currentCalendarDate.setMonth(onlyMonth);
-            }
-
             syncViewSwitcherUI();
-            if (mode === 'list') {
-                renderListMonthChips();
-            }
-            updateDetailFilterBadge();
             applyFiltersAndRender();
         }
 
         // ==========================================
-        // データ取得（GAS連携 ＋ テストデータ自動フォールバック）
+        // データ取得（GAS API ＋ テストデータ自動フォールバック）
         // ==========================================
         async function fetchEventsFromGoogleSheet() {
-            const noticeEl = document.getElementById('dataSourceNotice');
+            const eventListDiv = document.getElementById('event-list');
+            const eventCalendarDiv = document.getElementById('event-calendar');
+            const dataSourceNotice = document.getElementById('dataSourceNotice');
+
             const gasWebAppUrl = 'https://script.google.com/macros/s/AKfycbxHUxFv9sF6QGlbmSDIrMFz8USEiXAu83zBv8DukwAFBFpVerjpXdSXMqAgmyFcnWLQXA/exec';
+
+            const applyLoadedEvents = (events, isFallback) => {
+                allEvents = [...events].sort((a, b) => new Date(a['日時']) - new Date(b['日時']));
+                if (isFallback && dataSourceNotice) {
+                    dataSourceNotice.classList.remove('hidden');
+                }
+                applyFiltersAndRender();
+            };
 
             try {
                 if (!gasWebAppUrl.startsWith('https://script.google.com/macros/s/') || !gasWebAppUrl.endsWith('/exec')) {
-                    throw new Error('GAS URLが不正です');
+                    throw new Error('GAS URL設定未完了');
                 }
-
-                const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 5000);
-                const response = await fetch(gasWebAppUrl, { signal: controller.signal });
-                clearTimeout(timeoutId);
-
+                const response = await fetch(gasWebAppUrl);
                 if (!response.ok) {
-                    throw new Error(`データ取得失敗 (ステータス: ${response.status})`);
+                    throw new Error(`HTTPエラー (${response.status})`);
                 }
-
-                const fetchedData = await response.json();
-                if (!Array.isArray(fetchedData) || fetchedData.length === 0) {
-                    throw new Error('取得データが空です');
+                const data = await response.json();
+                if (!Array.isArray(data) || data.length === 0) {
+                    throw new Error('空データ');
                 }
-
-                allEvents = fetchedData;
-                if (noticeEl) noticeEl.classList.add('hidden');
+                applyLoadedEvents(data, false);
             } catch (_) {
-                // GAS未接続環境やプレビュー時はテストデータを使用
-                allEvents = [...SAMPLE_TEST_EVENTS];
-                if (noticeEl) noticeEl.classList.remove('hidden');
+                // プレビュー環境やオフライン時はテストデータを自動適用
+                if (Array.isArray(SAMPLE_TEST_EVENTS) && SAMPLE_TEST_EVENTS.length > 0) {
+                    applyLoadedEvents(SAMPLE_TEST_EVENTS, true);
+                } else {
+                    const errorText = 'イベントの読み込み中に問題が発生しました。後でもう一度お試しください。';
+                    eventListDiv.textContent = errorText;
+                    eventCalendarDiv.textContent = errorText;
+                }
             }
-
-            allEvents.sort((a, b) => new Date(a['日時']) - new Date(b['日時']));
-            applyFiltersAndRender();
         }
 
         // ==========================================
-        // イベント詳細モーダル・画像モーダル制御（XSS対策済み）
+        // 詳細モーダル＆画像モーダル制御
         // ==========================================
         const eventModal = document.getElementById('eventModal');
-        const closeModalButton = document.getElementById('closeModal');
         const imageDisplayModal = document.getElementById('imageDisplayModal');
         const closeImageModalButton = document.getElementById('closeImageModal');
         const modalImageContent = document.getElementById('modalImageContent');
         let currentModalEvent = null;
 
-        // 会場・補足テキストから「屋内 / 屋外 / 屋内外」チップラベルを判定
-        function detectLocationBadgeText(event) {
-            const combined = `${event['会場'] || ''} ${event['補足'] || ''}`;
-            const hasIndoor = combined.includes('屋内') || combined.includes('室内');
-            const hasOutdoor = combined.includes('屋外') || combined.includes('野外');
+        // Google Drive URLをサムネイルURLへ安全に変換
+        function resolveEventImageUrl(rawUrl) {
+            if (!rawUrl || rawUrl === 'なし') return '';
+            const trimmed = String(rawUrl).trim();
+            const match = trimmed.match(/(?:file\/d\/|open\?id=|id=)([a-zA-Z0-9_-]+)/);
+            if (match && match[1] && trimmed.includes('drive.google.com')) {
+                return `https://drive.google.com/thumbnail?id=${match[1]}&sz=w1000`;
+            }
+            return isSafeHttpUrl(trimmed) ? trimmed : '';
+        }
+
+        // 屋内/屋外ラベルの抽出
+        function detectLocationLabel(event) {
+            const target = `${event['会場'] || ''} ${event['補足'] || ''}`;
+            const hasIndoor = target.includes('屋内') || target.includes('室内');
+            const hasOutdoor = target.includes('屋外') || target.includes('野外');
             if (hasIndoor && hasOutdoor) return '屋内・屋外';
             if (hasIndoor) return '屋内';
             if (hasOutdoor) return '屋外';
-            if ((event['エリア'] || '').includes('オンライン')) return 'オンライン';
-            return '会場開催';
+            return '';
         }
 
-        function showEventDetails(event) {
-            currentModalEvent = event;
+        // 日時フォーマット（開始〜終了を自然な改行単位で整形）
+        function formatModalDateTime(event) {
+            const startRaw = event['日時'];
+            const endRaw = event['終了日時'];
+            if (!startRaw || startRaw === 'なし') return '';
 
-            // 1. タイトル
-            const titleEl = document.getElementById('modalEventTitle');
-            titleEl.textContent = event['タイトル'] || 'タイトルなし';
+            const startDate = new Date(startRaw);
+            if (isNaN(startDate.getTime())) return String(startRaw);
 
-            // 2. 地域名チップ / サブタイトル / 屋内外チップ
-            const areaChipEl = document.getElementById('modalEventAreaChip');
-            const subtitleEl = document.getElementById('modalEventSubtitle');
-            const locationChipEl = document.getElementById('modalEventLocationChip');
+            const startStr = startDate.toLocaleString('ja-JP', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                weekday: 'short',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
 
-            areaChipEl.textContent = event['エリア'] || '千葉県';
-            subtitleEl.textContent = event['サブタイトル'] || '';
-            locationChipEl.textContent = detectLocationBadgeText(event);
+            if (!endRaw || endRaw === 'なし') return startStr;
 
-            // 3. 画像（常時プレビュー表示＆タップで全画面拡大）
-            const imageWrapper = document.getElementById('modalImageWrapper');
-            const inlineImage = document.getElementById('modalInlineImage');
-            const imagePreviewBtn = document.getElementById('modalImagePreviewBtn');
-            const rawImg = event['画像'] ? String(event['画像']).trim() : '';
+            const endDate = new Date(endRaw);
+            if (isNaN(endDate.getTime())) return `${startStr} 〜 ${endRaw}`;
 
-            let resolvedImgUrl = '';
-            if (rawImg && rawImg !== 'なし') {
-                const match = rawImg.match(/(?:file\/d\/|open\?id=)([a-zA-Z0-9_-]+)/);
-                resolvedImgUrl = match && match[1]
-                    ? `https://drive.google.com/thumbnail?id=${match[1]}&sz=w1000`
-                    : rawImg;
-            }
+            const isSameDay =
+                startDate.getFullYear() === endDate.getFullYear() &&
+                startDate.getMonth() === endDate.getMonth() &&
+                startDate.getDate() === endDate.getDate();
 
-            if (isSafeHttpUrl(resolvedImgUrl)) {
-                inlineImage.src = resolvedImgUrl;
-                inlineImage.onerror = () => {
-                    imageWrapper.classList.add('hidden');
-                };
-                imageWrapper.classList.remove('hidden');
-                imagePreviewBtn.onclick = () => showImageModal(resolvedImgUrl);
-            } else {
-                inlineImage.src = '';
-                imageWrapper.classList.add('hidden');
-            }
-
-            // 4. 日時（開始〜終了）
-            const dateTimeRangeEl = document.getElementById('modalEventDateTimeRange');
-            const startParsed = event['日時'] ? new Date(event['日時']) : null;
-            const endParsed = event['終了日時'] ? new Date(event['終了日時']) : null;
-            const startText = startParsed && !isNaN(startParsed.getTime())
-                ? startParsed.toLocaleString('ja-JP', {
+            const endStr = isSameDay
+                ? endDate.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })
+                : endDate.toLocaleString('ja-JP', {
                     year: 'numeric',
                     month: 'long',
                     day: 'numeric',
                     weekday: 'short',
                     hour: '2-digit',
                     minute: '2-digit'
-                })
-                : (event['日時'] || '日時未定');
+                });
 
-            let endText = '';
-            if (endParsed && !isNaN(endParsed.getTime())) {
-                const isSameDay = startParsed && !isNaN(startParsed.getTime()) &&
-                    startParsed.getFullYear() === endParsed.getFullYear() &&
-                    startParsed.getMonth() === endParsed.getMonth() &&
-                    startParsed.getDate() === endParsed.getDate();
+            return `${startStr} 〜 ${endStr}`;
+        }
 
-                endText = isSameDay
-                    ? endParsed.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })
-                    : endParsed.toLocaleString('ja-JP', {
-                        month: 'long',
-                        day: 'numeric',
-                        weekday: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                    });
+        // 有効な文字列値かチェック（「なし」「未定」等は空扱い）
+        function getCleanValue(val) {
+            if (val === null || val === undefined) return '';
+            const s = String(val).trim();
+            if (!s || s === 'なし' || s === '無し' || s === 'null' || s === 'undefined') return '';
+            return s;
+        }
+
+        // イベント詳細モーダルを表示（空データは非表示にし残りの枠を最大限活用）
+        function showEventDetails(event) {
+            currentModalEvent = event;
+
+            // 1. タイトル
+            const titleEl = document.getElementById('modalEventTitle');
+            setPhrasedText(titleEl, getCleanValue(event['タイトル']) || 'イベント詳細');
+
+            // 2. メタ行（地域チップ・サブタイトル・屋内外チップ）
+            const metaRow = document.getElementById('modalMetaHeaderRow');
+            const areaChip = document.getElementById('modalEventAreaChip');
+            const subtitleEl = document.getElementById('modalEventSubtitle');
+            const locChip = document.getElementById('modalEventLocationChip');
+
+            const areaVal = getCleanValue(event['エリア']);
+            const subVal = getCleanValue(event['サブタイトル']);
+            const locVal = detectLocationLabel(event);
+
+            if (areaVal) {
+                areaChip.textContent = areaVal;
+                areaChip.classList.remove('hidden');
+            } else {
+                areaChip.classList.add('hidden');
             }
-            dateTimeRangeEl.textContent = endText ? `${startText} 〜 ${endText}` : startText;
 
-            // 5. アクセス ＆ 会場・住所
-            document.getElementById('modalEventAccessInfo').textContent = event['会場アクセス'] || '情報なし';
-            document.getElementById('modalEventVenue').textContent = event['会場'] || '';
-            document.getElementById('modalEventAddress').textContent = event['住所'] || '住所未登録';
+            if (subVal) {
+                setPhrasedText(subtitleEl, subVal);
+                subtitleEl.classList.remove('hidden');
+            } else {
+                subtitleEl.classList.add('hidden');
+            }
+
+            if (locVal) {
+                locChip.textContent = locVal;
+                locChip.classList.remove('hidden');
+            } else {
+                locChip.classList.add('hidden');
+            }
+
+            if (!areaVal && !subVal && !locVal) {
+                metaRow.classList.add('hidden');
+            } else {
+                metaRow.classList.remove('hidden');
+            }
+
+            // 3. 画像エリア（未登録・読み込み失敗時は枠ごと非表示）
+            const imgWrapper = document.getElementById('modalImageWrapper');
+            const inlineImg = document.getElementById('modalInlineImage');
+            const imgPreviewBtn = document.getElementById('modalImagePreviewBtn');
+            const resolvedImgUrl = resolveEventImageUrl(event['画像']);
+
+            if (resolvedImgUrl) {
+                inlineImg.src = resolvedImgUrl;
+                inlineImg.onerror = () => {
+                    imgWrapper.classList.add('hidden');
+                };
+                imgWrapper.classList.remove('hidden');
+                imgPreviewBtn.onclick = () => showImageModal(resolvedImgUrl);
+            } else {
+                inlineImg.src = '';
+                imgWrapper.classList.add('hidden');
+            }
+
+            // 4. 日時バー
+            const dateTimeBox = document.getElementById('modalDateTimeBox');
+            const dateTimeRangeEl = document.getElementById('modalEventDateTimeRange');
+            const formattedDt = formatModalDateTime(event);
+            if (formattedDt) {
+                dateTimeRangeEl.textContent = formattedDt;
+                dateTimeBox.classList.remove('hidden');
+            } else {
+                dateTimeBox.classList.add('hidden');
+            }
+
+            // 5. アクセス ＆ 会場・住所（片方だけの場合はもう片方を全幅12カラムに拡張）
+            const accessAddressRow = document.getElementById('modalAccessAddressRow');
+            const accessBox = document.getElementById('modalAccessBox');
+            const accessInfoEl = document.getElementById('modalEventAccessInfo');
+            const venueAddressBox = document.getElementById('modalVenueAddressBox');
+            const venueEl = document.getElementById('modalEventVenue');
+            const addressEl = document.getElementById('modalEventAddress');
+
+            const accessVal = getCleanValue(event['会場アクセス']);
+            const venueVal = getCleanValue(event['会場']);
+            const addressVal = getCleanValue(event['住所']);
+            const hasVenueOrAddr = Boolean(venueVal || addressVal);
+
+            if (accessVal) {
+                setPhrasedText(accessInfoEl, accessVal);
+                accessBox.classList.remove('hidden');
+                accessBox.className = hasVenueOrAddr
+                    ? 'sm:col-span-5 bg-amber-50/60 border border-orange-200 rounded-xl p-2.5'
+                    : 'sm:col-span-12 bg-amber-50/60 border border-orange-200 rounded-xl p-2.5';
+            } else {
+                accessBox.classList.add('hidden');
+            }
+
+            if (hasVenueOrAddr) {
+                setPhrasedText(venueEl, venueVal);
+                venueEl.classList.toggle('hidden', !venueVal);
+                setPhrasedText(addressEl, addressVal);
+                addressEl.classList.toggle('hidden', !addressVal);
+                venueAddressBox.classList.remove('hidden');
+                venueAddressBox.className = accessVal
+                    ? 'sm:col-span-7 bg-amber-50/60 border border-orange-200 rounded-xl p-2.5'
+                    : 'sm:col-span-12 bg-amber-50/60 border border-orange-200 rounded-xl p-2.5';
+            } else {
+                venueAddressBox.classList.add('hidden');
+            }
+
+            accessAddressRow.classList.toggle('hidden', !accessVal && !hasVenueOrAddr);
 
             // 6. イベント詳細（補足）
-            document.getElementById('modalEventSupplement').textContent = event['補足'] || '詳細情報はありません。';
+            const supplementBox = document.getElementById('modalSupplementBox');
+            const supplementEl = document.getElementById('modalEventSupplement');
+            const suppVal = getCleanValue(event['補足']);
+            if (suppVal) {
+                setPhrasedText(supplementEl, suppVal);
+                supplementBox.classList.remove('hidden');
+            } else {
+                supplementBox.classList.add('hidden');
+            }
 
-            // 7. 予備日・おすすめタグ
+            // 7. 予備枠（予備日・おすすめタグ）
+            const reserveBox = document.getElementById('modalReserveBox');
             const reserveEl = document.getElementById('modalEventReserveDate');
-            const recTagsEl = document.getElementById('modalEventRecommendedTags');
-            reserveEl.textContent = `予備日：${event['予備日'] || 'なし'}`;
-            recTagsEl.replaceChildren();
-            if (event['おすすめ']) {
-                String(event['おすすめ'])
-                    .split(/[、,]/)
-                    .map(t => t.trim())
-                    .filter(Boolean)
-                    .forEach(tag => {
-                        const span = document.createElement('span');
-                        span.className = 'text-[11px] font-semibold bg-white text-custom-orange border border-orange-200 px-2 py-0.5 rounded-full';
-                        span.textContent = `#${tag}`;
-                        recTagsEl.appendChild(span);
-                    });
+            const recTagsContainer = document.getElementById('modalEventRecommendedTags');
+            const reserveVal = getCleanValue(event['予備日']);
+            const recVal = getCleanValue(event['おすすめ']);
+
+            recTagsContainer.replaceChildren();
+            if (recVal) {
+                recVal.split(/[、,]/).map(t => t.trim()).filter(Boolean).forEach(tag => {
+                    const span = document.createElement('span');
+                    span.className = 'inline-block bg-white border border-orange-200 text-custom-orange text-[11px] font-bold px-2 py-0.5 rounded-full';
+                    span.textContent = `#${tag}`;
+                    recTagsContainer.appendChild(span);
+                });
             }
 
-            // 8. 公式サイトボタン（URL有効時のみ活性化）
-            const officialBtn = document.getElementById('modalOfficialSiteBtn');
-            const rawHomepage = event['イベントホームページ'] ? String(event['イベントホームページ']).trim() : '';
-            if (isSafeHttpUrl(rawHomepage)) {
-                officialBtn.href = rawHomepage;
-                officialBtn.classList.remove('opacity-40', 'pointer-events-none');
-                officialBtn.setAttribute('aria-disabled', 'false');
+            if (reserveVal) {
+                setPhrasedText(reserveEl, `予備日：${reserveVal}`);
+                reserveEl.classList.remove('hidden');
             } else {
-                officialBtn.href = '#';
-                officialBtn.classList.add('opacity-40', 'pointer-events-none');
-                officialBtn.setAttribute('aria-disabled', 'true');
+                reserveEl.classList.add('hidden');
             }
 
-            // 9. Googleマップボタン（住所＋会場名から自動検索URL生成）
-            const mapBtn = document.getElementById('modalGoogleMapBtn');
-            const addressStr = event['住所'] ? String(event['住所']).trim() : '';
-            const venueStr = event['会場'] ? String(event['会場']).trim() : '';
-            const isOnline = (event['エリア'] || '').includes('オンライン') || addressStr.includes('オンライン');
+            reserveBox.classList.toggle('hidden', !reserveVal && !recVal);
 
-            if (!isOnline && (addressStr || venueStr)) {
-                const mapQuery = encodeURIComponent(`${addressStr} ${venueStr}`.trim());
-                mapBtn.href = `https://www.google.com/maps/search/?api=1&query=${mapQuery}`;
-                mapBtn.classList.remove('opacity-40', 'pointer-events-none');
-                mapBtn.setAttribute('aria-disabled', 'false');
+            // 8. 下部アクションボタン（公式サイト・共有・Googleマップ）
+            const officialSiteRow = document.getElementById('modalOfficialSiteRow');
+            const officialSiteBtn = document.getElementById('modalOfficialSiteBtn');
+            const bottomActionGrid = document.getElementById('modalBottomActionGrid');
+            const googleMapBtn = document.getElementById('modalGoogleMapBtn');
+            const shareBtnLabel = document.getElementById('modalShareBtnLabel');
+
+            shareBtnLabel.textContent = '共有';
+
+            const hpUrl = getCleanValue(event['イベントホームページ']);
+            if (isSafeHttpUrl(hpUrl)) {
+                officialSiteBtn.href = hpUrl;
+                officialSiteRow.classList.remove('hidden');
             } else {
-                mapBtn.href = '#';
-                mapBtn.classList.add('opacity-40', 'pointer-events-none');
-                mapBtn.setAttribute('aria-disabled', 'true');
+                officialSiteRow.classList.add('hidden');
             }
 
-            // 10. 共有ボタンラベル初期化
-            const shareLabel = document.getElementById('modalShareBtnLabel');
-            if (shareLabel) shareLabel.textContent = '共有';
+            const mapQuerySource = addressVal || venueVal;
+            const isOnlineOnly = !mapQuerySource || (mapQuerySource.includes('オンライン') && !addressVal);
+            if (!isOnlineOnly) {
+                googleMapBtn.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuerySource)}`;
+                googleMapBtn.classList.remove('hidden');
+                bottomActionGrid.className = 'grid grid-cols-2 gap-2';
+            } else {
+                googleMapBtn.classList.add('hidden');
+                bottomActionGrid.className = 'grid grid-cols-1 gap-2';
+            }
 
             eventModal.classList.add('show');
         }
 
-        // スマホ標準の共有シート（Web Share API）起動 ＋ 非対応端末用クリップボードコピー
+        // スマホ標準共有シート（Web Share API）またはクリップボードコピー
         async function handleShareCurrentEvent() {
             if (!currentModalEvent) return;
-            const shareLabel = document.getElementById('modalShareBtnLabel');
-            const title = currentModalEvent['タイトル'] || '千葉イベントカレンダー';
-            const rawUrl = currentModalEvent['イベントホームページ'] ? String(currentModalEvent['イベントホームページ']).trim() : '';
-            const shareUrl = isSafeHttpUrl(rawUrl) ? rawUrl : window.location.href;
-            const shareText = `${title}\n日時：${currentModalEvent['日時'] || ''}\n会場：${currentModalEvent['会場'] || ''}`;
+            const shareBtnLabel = document.getElementById('modalShareBtnLabel');
+            const title = getCleanValue(currentModalEvent['タイトル']) || '千葉イベント情報';
+            const dt = formatModalDateTime(currentModalEvent);
+            const venue = getCleanValue(currentModalEvent['会場']);
+            const hpUrl = getCleanValue(currentModalEvent['イベントホームページ']);
+            const shareUrl = isSafeHttpUrl(hpUrl) ? hpUrl : window.location.href;
+            const shareText = [title, dt ? `日時: ${dt}` : '', venue ? `会場: ${venue}` : ''].filter(Boolean).join('\n');
 
             if (navigator.share) {
                 try {
                     await navigator.share({
-                        title: title,
+                        title,
                         text: shareText,
                         url: shareUrl
                     });
@@ -1722,39 +1872,38 @@
                 }
             }
 
-            // Web Share API非対応時はURLをクリップボードへコピー
-            const copyPayload = `${title}\n${shareUrl}`;
-            const tempInput = document.createElement('textarea');
-            tempInput.value = copyPayload;
-            tempInput.style.position = 'fixed';
-            tempInput.style.opacity = '0';
-            document.body.appendChild(tempInput);
-            tempInput.select();
+            // PCなどWeb Share API非対応環境ではテキスト＋URLをコピー
             try {
+                const copyPayload = `${shareText}\n${shareUrl}`;
+                const tempTextarea = document.createElement('textarea');
+                tempTextarea.value = copyPayload;
+                tempTextarea.style.position = 'fixed';
+                tempTextarea.style.opacity = '0';
+                document.body.appendChild(tempTextarea);
+                tempTextarea.select();
                 document.execCommand('copy');
-                if (shareLabel) {
-                    shareLabel.textContent = 'URLをコピーしました！';
+                document.body.removeChild(tempTextarea);
+
+                if (shareBtnLabel) {
+                    shareBtnLabel.textContent = 'コピー完了！';
                     setTimeout(() => {
-                        shareLabel.textContent = '共有';
-                    }, 2200);
+                        shareBtnLabel.textContent = '共有';
+                    }, 2000);
                 }
             } catch (_) {
-                if (shareLabel) shareLabel.textContent = '共有';
-            } finally {
-                document.body.removeChild(tempInput);
+                // コピー失敗時は何もしない
             }
         }
 
         function closeEventDetails() {
             eventModal.classList.remove('show');
+            currentModalEvent = null;
         }
 
         function showImageModal(imageUrl) {
-            modalImageContent.src = isSafeHttpUrl(imageUrl)
-                ? imageUrl
-                : 'https://placehold.co/400x300/CCCCCC/666666?text=画像なし';
+            modalImageContent.src = imageUrl;
             modalImageContent.onerror = () => {
-                modalImageContent.src = 'https://placehold.co/400x300/CCCCCC/666666?text=画像なし';
+                modalImageContent.src = 'https://placehold.co/600x400/CCCCCC/666666?text=画像なし';
             };
             imageDisplayModal.classList.add('show');
         }
@@ -1765,79 +1914,178 @@
             modalImageContent.onerror = null;
         }
 
+        // 現在のページに対応するナビゲーションリンクをハイライト
         function highlightCurrentPageNav() {
             const currentPath = window.location.pathname.split('/').pop();
             const navHome = document.getElementById('navHome');
             const navSubmit = document.getElementById('navSubmit');
             [navHome, navSubmit].forEach(nav => nav && nav.classList.remove('nav-active-green'));
             if (currentPath === 'saikyou.html' || currentPath === '') {
-                if (navHome) navHome.classList.add('nav-active-green');
+                navHome && navHome.classList.add('nav-active-green');
             } else if (currentPath === 'betupe-zi.html') {
-                if (navSubmit) navSubmit.classList.add('nav-active-green');
+                navSubmit && navSubmit.classList.add('nav-active-green');
             }
         }
 
         // ==========================================
-        // 初期化処理（DOMContentLoaded に統合）
+        // 初期化・イベントリスナー登録
         // ==========================================
         document.addEventListener('DOMContentLoaded', () => {
-            const copyrightYearEl = document.getElementById('copyrightYear');
-            if (copyrightYearEl) {
-                copyrightYearEl.textContent = String(new Date().getFullYear());
+            const yearSpan = document.getElementById('copyrightYear');
+            if (yearSpan) {
+                yearSpan.textContent = String(new Date().getFullYear());
             }
 
-            const searchInput = document.getElementById('searchInput');
-            const clearInputBtn = document.getElementById('clearInputBtn');
-            const searchButton = document.getElementById('searchButton');
-            const thisWeekendChip = document.getElementById('thisWeekendChip');
-            const thisWeekendRangeLabel = document.getElementById('thisWeekendRangeLabel');
-            const clearSearchButton = document.getElementById('clearSearchButton');
-            const hidePastEventsToggle = document.getElementById('hidePastEventsToggle');
-            const toggleDetailFilterBtn = document.getElementById('toggleDetailFilterBtn');
-            const detailFilterPanel = document.getElementById('detailFilterPanel');
-            const detailFilterIcon = document.getElementById('detailFilterIcon');
-            const prevPageButton = document.getElementById('prevPageButton');
-            const nextPageButton = document.getElementById('nextPageButton');
-            const listViewBtn = document.getElementById('listViewBtn');
-            const calendarViewBtn = document.getElementById('calendarViewBtn');
+            // 今週末チップの日付ラベル初期化
+            const weekendRange = getTargetWeekendRange(new Date());
+            const weekendRangeLabel = document.getElementById('thisWeekendRangeLabel');
+            if (weekendRangeLabel) {
+                const satStr = `${weekendRange.start.getMonth() + 1}/${weekendRange.start.getDate()}`;
+                const sunStr = `${weekendRange.end.getMonth() + 1}/${weekendRange.end.getDate()}`;
+                weekendRangeLabel.textContent = `(${satStr}・${sunStr})`;
+            }
 
-            // 今週末チップの日付ラベル表示＆クリック制御
-            const syncThisWeekendChipUI = () => {
-                const { start, end } = getTargetWeekendRange(new Date());
-                if (thisWeekendRangeLabel) {
-                    thisWeekendRangeLabel.textContent = `${start.getMonth() + 1}/${start.getDate()}・${end.getDate()}`;
-                }
-                if (thisWeekendChip) {
-                    thisWeekendChip.setAttribute('aria-pressed', String(filterThisWeekendOnly));
-                    if (filterThisWeekendOnly) {
-                        thisWeekendChip.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-custom-orange bg-custom-orange text-white shadow-sm cursor-pointer select-none flex items-center gap-1';
-                    } else {
-                        thisWeekendChip.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-orange-300 bg-orange-50 text-custom-orange hover:bg-orange-100 cursor-pointer select-none flex items-center gap-1';
-                    }
+            // チップUIの初期描画
+            renderAreaChips();
+            renderCategoryChips();
+            renderListMonthChips();
+            renderLocationChips();
+
+            // 画面幅に応じた初期表示モード同期
+            syncViewSwitcherUI();
+
+            // キーワード検索入力・クリア制御
+            const searchInput = document.getElementById('searchInput');
+            const searchButton = document.getElementById('searchButton');
+            const clearInputBtn = document.getElementById('clearInputBtn');
+            let searchDebounceTimer = null;
+
+            const syncInputClearButton = () => {
+                if (searchInput.value.trim().length > 0) {
+                    clearInputBtn.classList.remove('hidden');
+                } else {
+                    clearInputBtn.classList.add('hidden');
                 }
             };
 
+            searchInput.addEventListener('input', () => {
+                syncInputClearButton();
+                clearTimeout(searchDebounceTimer);
+                searchDebounceTimer = setTimeout(() => {
+                    currentSearchQuery = searchInput.value;
+                    currentPage = 1;
+                    applyFiltersAndRender();
+                }, 180);
+            });
+
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    clearTimeout(searchDebounceTimer);
+                    currentSearchQuery = searchInput.value;
+                    currentPage = 1;
+                    applyFiltersAndRender();
+                }
+            });
+
+            searchButton.addEventListener('click', () => {
+                clearTimeout(searchDebounceTimer);
+                currentSearchQuery = searchInput.value;
+                currentPage = 1;
+                applyFiltersAndRender();
+            });
+
+            clearInputBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                currentSearchQuery = '';
+                syncInputClearButton();
+                currentPage = 1;
+                applyFiltersAndRender();
+                searchInput.focus();
+            });
+
+            // 今週末ワンタップチップ制御
+            const thisWeekendChip = document.getElementById('thisWeekendChip');
             if (thisWeekendChip) {
-                syncThisWeekendChipUI();
                 thisWeekendChip.addEventListener('click', () => {
                     filterThisWeekendOnly = !filterThisWeekendOnly;
-                    syncThisWeekendChipUI();
+                    thisWeekendChip.setAttribute('aria-pressed', String(filterThisWeekendOnly));
+                    if (filterThisWeekendOnly) {
+                        thisWeekendChip.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-custom-orange bg-custom-orange text-white shadow-sm cursor-pointer select-none flex items-center gap-1';
+                        // 今週末が属する月にカレンダー基準月も合わせておく
+                        currentCalendarDate = new Date(weekendRange.start.getFullYear(), weekendRange.start.getMonth(), 1);
+                    } else {
+                        thisWeekendChip.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-orange-300 bg-orange-50 text-custom-orange hover:bg-orange-100 cursor-pointer select-none flex items-center gap-1';
+                    }
                     currentPage = 1;
                     applyFiltersAndRender();
                 });
             }
 
-            // チップUI初期描画
-            renderAreaChips();
-            renderCategoryChips();
-            renderLocationChips();
-            renderListMonthChips();
-            updateDetailFilterBadge();
+            // 詳細フィルターアコーディオン開閉
+            const toggleDetailFilterBtn = document.getElementById('toggleDetailFilterBtn');
+            const detailFilterPanel = document.getElementById('detailFilterPanel');
+            const detailFilterIcon = document.getElementById('detailFilterIcon');
+            if (toggleDetailFilterBtn && detailFilterPanel) {
+                toggleDetailFilterBtn.addEventListener('click', () => {
+                    const isHidden = detailFilterPanel.classList.contains('hidden');
+                    if (isHidden) {
+                        detailFilterPanel.classList.remove('hidden');
+                        toggleDetailFilterBtn.setAttribute('aria-expanded', 'true');
+                        if (detailFilterIcon) detailFilterIcon.textContent = '−';
+                    } else {
+                        detailFilterPanel.classList.add('hidden');
+                        toggleDetailFilterBtn.setAttribute('aria-expanded', 'false');
+                        if (detailFilterIcon) detailFilterIcon.textContent = '+';
+                    }
+                });
+            }
 
-            // 表示モード切替＆カレンダー月移動ボタン
-            listViewBtn.addEventListener('click', () => switchViewMode('list'));
-            calendarViewBtn.addEventListener('click', () => switchViewMode('calendar'));
+            // 条件リセットボタン
+            const clearSearchButton = document.getElementById('clearSearchButton');
+            if (clearSearchButton) {
+                clearSearchButton.addEventListener('click', () => {
+                    searchInput.value = '';
+                    currentSearchQuery = '';
+                    syncInputClearButton();
 
+                    filterThisWeekendOnly = false;
+                    if (thisWeekendChip) {
+                        thisWeekendChip.setAttribute('aria-pressed', 'false');
+                        thisWeekendChip.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-orange-300 bg-orange-50 text-custom-orange hover:bg-orange-100 cursor-pointer select-none flex items-center gap-1';
+                    }
+
+                    selectedArea = 'すべて';
+                    selectedCategories.clear();
+                    selectedMonths.clear();
+                    selectedLocationType = 'すべて';
+
+                    renderAreaChips();
+                    renderCategoryChips();
+                    renderListMonthChips();
+                    renderLocationChips();
+                    updateDetailFilterBadge();
+
+                    currentPage = 1;
+                    applyFiltersAndRender();
+                });
+            }
+
+            // 終了済みを隠すスイッチ
+            const hidePastEventsToggle = document.getElementById('hidePastEventsToggle');
+            if (hidePastEventsToggle) {
+                hidePastEventsToggle.addEventListener('change', () => {
+                    hidePastEvents = hidePastEventsToggle.checked;
+                    currentPage = 1;
+                    applyFiltersAndRender();
+                });
+            }
+
+            // リスト表示 ⇄ カレンダー表示切り替え
+            document.getElementById('listViewBtn').addEventListener('click', () => switchViewMode('list'));
+            document.getElementById('calendarViewBtn').addEventListener('click', () => switchViewMode('calendar'));
+
+            // カレンダー月移動ボタン
             document.getElementById('prevMonth').addEventListener('click', () => {
                 currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
                 applyFiltersAndRender();
@@ -1847,97 +2095,14 @@
                 applyFiltersAndRender();
             });
 
-            // キーワード入力クリアボタン同期＆デバウンス検索
-            let searchDebounceTimer = null;
-            const syncClearInputVisibility = () => {
-                if (searchInput.value.trim().length > 0) {
-                    clearInputBtn.classList.remove('hidden');
-                } else {
-                    clearInputBtn.classList.add('hidden');
-                }
-            };
-
-            const handleSearchChange = (immediate = false) => {
-                currentSearchQuery = searchInput.value;
-                syncClearInputVisibility();
-                currentPage = 1;
-
-                if (immediate) {
-                    clearTimeout(searchDebounceTimer);
-                    applyFiltersAndRender();
-                } else {
-                    clearTimeout(searchDebounceTimer);
-                    searchDebounceTimer = setTimeout(() => {
-                        applyFiltersAndRender();
-                    }, 180);
-                }
-            };
-
-            searchButton.addEventListener('click', () => handleSearchChange(true));
-            searchInput.addEventListener('input', () => handleSearchChange(false));
-            searchInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') handleSearchChange(true);
-            });
-
-            clearInputBtn.addEventListener('click', () => {
-                searchInput.value = '';
-                handleSearchChange(true);
-                searchInput.focus();
-            });
-
-            // 詳細フィルター開閉アコーディオン
-            toggleDetailFilterBtn.addEventListener('click', () => {
-                const isHidden = detailFilterPanel.classList.contains('hidden');
-                if (isHidden) {
-                    detailFilterPanel.classList.remove('hidden');
-                    toggleDetailFilterBtn.setAttribute('aria-expanded', 'true');
-                    detailFilterIcon.textContent = '−';
-                } else {
-                    detailFilterPanel.classList.add('hidden');
-                    toggleDetailFilterBtn.setAttribute('aria-expanded', 'false');
-                    detailFilterIcon.textContent = '+';
-                }
-            });
-
-            // 終了済みイベント非表示スイッチ
-            hidePastEventsToggle.addEventListener('change', () => {
-                hidePastEvents = hidePastEventsToggle.checked;
-                currentPage = 1;
-                applyFiltersAndRender();
-            });
-
-            // 条件リセットボタン
-            clearSearchButton.addEventListener('click', () => {
-                searchInput.value = '';
-                syncClearInputVisibility();
-                filterThisWeekendOnly = false;
-                syncThisWeekendChipUI();
-                selectedArea = 'すべて';
-                selectedCategories.clear();
-                selectedMonths.clear();
-                selectedLocationType = 'すべて';
-                hidePastEventsToggle.checked = true;
-
-                currentSearchQuery = '';
-                hidePastEvents = true;
-                currentPage = 1;
-
-                renderAreaChips();
-                renderCategoryChips();
-                renderLocationChips();
-                renderListMonthChips();
-                updateDetailFilterBadge();
-                applyFiltersAndRender();
-            });
-
-            // ページネーションボタン
-            prevPageButton.addEventListener('click', () => {
+            // リストページネーションボタン
+            document.getElementById('prevPageButton').addEventListener('click', () => {
                 if (currentPage > 1) {
                     currentPage--;
                     applyFiltersAndRender();
                 }
             });
-            nextPageButton.addEventListener('click', () => {
+            document.getElementById('nextPageButton').addEventListener('click', () => {
                 const listTargetEvents = selectedMonths.size === 0
                     ? filteredEvents
                     : filteredEvents.filter(ev => {
@@ -1956,7 +2121,6 @@
             if (modalShareBtn) {
                 modalShareBtn.addEventListener('click', handleShareCurrentEvent);
             }
-            closeModalButton.addEventListener('click', closeEventDetails);
             eventModal.addEventListener('click', (e) => {
                 if (e.target === eventModal) closeEventDetails();
             });
@@ -1965,10 +2129,12 @@
                 if (e.target === imageDisplayModal) closeImageModal();
             });
 
-            // 初期表示同期＆データ取得実行
-            syncViewSwitcherUI();
-            highlightCurrentPageNav();
+            // データ読み込み＆ナビゲーション現在地ハイライト
+            document.querySelectorAll('.js-budoux').forEach(el => {
+                setPhrasedText(el, el.textContent.trim());
+            });
             fetchEventsFromGoogleSheet();
+            highlightCurrentPageNav();
         });
     </script>
 </body>
