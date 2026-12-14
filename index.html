@@ -126,6 +126,7 @@
         /* カレンダー内のイベントアイテム */
         .calendar-day .event-item {
             background-color: #FFFDD0;
+            border: 1px solid transparent;
             border-radius: 9999px;
             padding: 0.25rem 0.65rem;
             margin-bottom: 0.2rem;
@@ -137,7 +138,19 @@
             line-height: 1.25;
             font-size: 0.8rem;
             cursor: pointer;
-            transition: background-color 0.2s ease, color 0.2s ease;
+            transition: filter 0.2s ease, transform 0.15s ease;
+        }
+        .calendar-day .event-item:hover {
+            filter: brightness(0.93);
+        }
+        .calendar-day .event-item.is-ended {
+            background-color: #e5e7eb !important;
+            border-color: #d1d5db !important;
+            color: #6b7280 !important;
+        }
+        .calendar-day .event-item.is-ended:hover {
+            background-color: #d1d5db !important;
+            color: #374151 !important;
         }
         .calendar-day .event-item:hover {
             background-color: #fbbf24;
@@ -146,14 +159,13 @@
         .calendar-day .event-item.is-ended {
             background-color: #e5e7eb;
             color: #6b7280;
-            filter: grayscale(100%);
         }
         .calendar-day .event-item.is-ended:hover {
             background-color: #d1d5db;
-            color: #4b5563;
+            color: #374151;
         }
 
-        /* 終了済みイベント全体のモノトーン化（カード・詳細モーダル共通） */
+        /* 終了済みイベント全体のグレースケール処理 */
         .event-ended-grayscale {
             filter: grayscale(100%);
         }
@@ -302,38 +314,62 @@
             <!-- 1. 上部：検索＆絞り込みフィルター -->
             <!-- ========================================== -->
             <div class="bg-white rounded-2xl p-2.5 sm:p-5 border border-orange-200 shadow-sm space-y-3">
-                <!-- キーワード検索バー（リアルタイム検索に一本化・16px固定でiOS自動ズーム防止） -->
-                <div class="relative w-full">
-                    <span class="absolute inset-y-0 left-3 flex items-center text-gray-400 pointer-events-none" aria-hidden="true">
-                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                <!-- フリーワード検索バー（リアルタイム検索・クリアボタン付き） -->
+                <div class="relative">
+                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"></path>
                         </svg>
-                    </span>
+                    </div>
                     <input
                         type="text"
                         id="searchInput"
-                        placeholder="キーワード検索（例：千葉市 グルメ）"
-                        class="w-full pl-9 pr-9 py-2.5 text-base font-readable border border-orange-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-custom-orange focus:border-transparent text-gray-800 placeholder-gray-400"
+                        placeholder="イベント名・会場・キーワードで検索..."
+                        aria-label="キーワード検索"
+                        class="w-full pl-9 pr-9 py-2 text-xs sm:text-sm font-readable bg-orange-50/40 border border-orange-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-custom-orange focus:border-custom-orange transition"
                     >
                     <button
-                        id="clearInputBtn"
                         type="button"
-                        aria-label="キーワードを消去"
-                        class="hidden absolute inset-y-0 right-2.5 flex items-center justify-center w-6 h-6 my-auto rounded-full bg-gray-200 text-gray-600 hover:bg-gray-300 text-sm font-bold"
-                    >&times;</button>
+                        id="clearInputBtn"
+                        aria-label="検索文字をクリア"
+                        class="hidden absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
+                    >
+                        <span class="text-base font-bold leading-none">&times;</span>
+                    </button>
                 </div>
 
-                <!-- クイック日程バー（今週末ワンタップ絞り込み） -->
-                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <!-- クイック日程バー（今日・今週末・来週末ワンタップ絞り込み） -->
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
                     <span class="text-[11px] font-bold text-gray-500 shrink-0">日程：</span>
+                    <button
+                        id="todayChip"
+                        type="button"
+                        data-date-filter="today"
+                        aria-pressed="false"
+                        class="quick-date-chip px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-orange-300 bg-orange-50 text-custom-orange hover:bg-orange-100 cursor-pointer select-none flex items-center gap-1"
+                    >
+                        <span>今日</span>
+                        <span id="todayRangeLabel" class="text-[11px] font-normal font-readable opacity-85"></span>
+                    </button>
                     <button
                         id="thisWeekendChip"
                         type="button"
+                        data-date-filter="thisWeekend"
                         aria-pressed="false"
-                        class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-orange-300 bg-orange-50 text-custom-orange hover:bg-orange-100 cursor-pointer select-none flex items-center gap-1"
+                        class="quick-date-chip px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-orange-300 bg-orange-50 text-custom-orange hover:bg-orange-100 cursor-pointer select-none flex items-center gap-1"
                     >
                         <span>今週末（土日）</span>
                         <span id="thisWeekendRangeLabel" class="text-[11px] font-normal font-readable opacity-85"></span>
+                    </button>
+                    <button
+                        id="nextWeekendChip"
+                        type="button"
+                        data-date-filter="nextWeekend"
+                        aria-pressed="false"
+                        class="quick-date-chip px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-orange-300 bg-orange-50 text-custom-orange hover:bg-orange-100 cursor-pointer select-none flex items-center gap-1"
+                    >
+                        <span>来週末（土日）</span>
+                        <span id="nextWeekendRangeLabel" class="text-[11px] font-normal font-readable opacity-85"></span>
                     </button>
                 </div>
 
@@ -441,12 +477,17 @@
             <div class="bg-white p-2.5 sm:p-6 rounded-2xl border border-custom-orange border-opacity-40 shadow-sm">
                 <!-- カレンダー表示時のみ表示される月移動ナビゲーション -->
                 <div id="calendarModeHeader" class="hidden flex flex-col sm:flex-row justify-between items-center gap-2 mb-4 pb-3 border-b border-orange-100">
-                    <div class="flex items-center justify-between w-full sm:w-auto gap-3">
-                        <button id="prevMonth" type="button" class="bg-custom-orange hover:bg-opacity-90 text-white font-bold py-1.5 px-3.5 rounded-full shadow-sm transition duration-200 text-xs sm:text-sm">
+                    <div class="flex items-center justify-between w-full sm:w-auto gap-2 sm:gap-3">
+                        <button id="prevMonth" type="button" class="bg-custom-orange hover:bg-opacity-90 text-white font-bold py-1.5 px-3 sm:px-3.5 rounded-full shadow-sm transition duration-200 text-xs sm:text-sm">
                             &lt; 前の月
                         </button>
-                        <h4 id="currentMonthYear" class="text-lg sm:text-xl font-bold text-custom-orange"></h4>
-                        <button id="nextMonth" type="button" class="bg-custom-orange hover:bg-opacity-90 text-white font-bold py-1.5 px-3.5 rounded-full shadow-sm transition duration-200 text-xs sm:text-sm">
+                        <div class="flex items-center gap-2">
+                            <h4 id="currentMonthYear" class="text-lg sm:text-xl font-bold text-custom-orange"></h4>
+                            <button id="resetToCurrentMonthBtn" type="button" class="bg-orange-50 hover:bg-orange-100 text-custom-orange border border-orange-300 font-bold py-1 px-2.5 rounded-full transition duration-200 text-[11px] sm:text-xs">
+                                今月
+                            </button>
+                        </div>
+                        <button id="nextMonth" type="button" class="bg-custom-orange hover:bg-opacity-90 text-white font-bold py-1.5 px-3 sm:px-3.5 rounded-full shadow-sm transition duration-200 text-xs sm:text-sm">
                             次の月 &gt;
                         </button>
                     </div>
@@ -605,14 +646,14 @@
                 '住所': '千葉県千葉市中央区中央港1-20-1',
                 '会場アクセス': 'JR京葉線・千葉都市モノレール「千葉みなと駅」徒歩7分',
                 '日時': '2026-12-15T10:00:00',
-                '終了日時': '2026-12-15T20:00:00',
+                '終了日時': '2026-12-16T20:00:00',
                 '予備日': '雨天決行・荒天中止',
                 '補足': '屋外イベント。キッチンカー25台出店、雑貨ワークショップや音楽ライブも同時開催。お子様連れの家族でも一日中楽しめます。',
                 'イベントホームページ': 'https://example.com/chibaminato-xmas',
                 'おすすめ': 'お子様連れの家族、美味しい食べ物を食べたい',
                 '会場': '千葉みなとケーズハーバー周辺広場（屋外）',
                 'エリア': '湾岸',
-                '画像': 'https://placehold.co/500x720/FF6600/FFFFFF?text=Vertical+Poster%0AXmas+Market'
+                '画像': 'https://placehold.co/500x720/FF6600/FFFFFF?text=Chiba+Minato%0AXmas+Poster'
             },
             {
                 'タイトル': 'かしわクラフト＆フードマルシェ 2026',
@@ -620,7 +661,7 @@
                 '住所': '千葉県柏市若柴175',
                 '会場アクセス': 'つくばエクスプレス「柏の葉キャンパス駅」すぐ',
                 '日時': '2026-12-19T11:00:00',
-                '終了日時': '2026-12-19T17:00:00',
+                '終了日時': '2026-12-20T17:00:00',
                 '予備日': 'なし',
                 '補足': '屋内・屋外併用。キャンドル作りや革小物ワークショップなど作る体験が充実。一人で気軽に来れるカフェブースも多数。',
                 'イベントホームページ': 'https://example.com/kashiwa-marche',
@@ -642,7 +683,7 @@
                 'おすすめ': '運動を目的をしたアクティビティーを体験出来る、有名人や芸能人に会いたい方',
                 '会場': '船橋市総合体育館（船橋アリーナ・屋内）',
                 'エリア': '湾岸',
-                '画像': 'https://placehold.co/600x600/3B82F6/FFFFFF?text=Square+Flyer%0ASports+Festa'
+                '画像': 'https://placehold.co/600x600/3B82F6/FFFFFF?text=Funabashi%0ASports+Festa'
             },
             {
                 'タイトル': '千葉の歴史・観光オンライン魅力発信セミナー',
@@ -657,7 +698,7 @@
                 'おすすめ': '一人で気軽に来れる',
                 '会場': 'オンライン開催（Zoom）',
                 'エリア': 'オンライン開催',
-                '画像': 'https://placehold.co/500x750/8B5CF6/FFFFFF?text=Vertical+Flyer%0AOnline+Seminar'
+                '画像': 'https://placehold.co/500x750/8B5CF6/FFFFFF?text=Chiba+Online%0ASeminar+Flyer'
             },
             {
                 'タイトル': '成田山門前 冬の甘味と伝統工芸体験会',
@@ -756,13 +797,14 @@
         // ==========================================
         let allEvents = [];
         let filteredEvents = []; // 現在の検索＆チップフィルターを通過したイベント一覧
-        let currentCalendarDate = new Date(2026, 11, 1); // 基準月（2026年12月）
+        const _initToday = new Date();
+        let currentCalendarDate = new Date(_initToday.getFullYear(), _initToday.getMonth(), 1); // アクセス時の現在年月を初期表示
         // スマホ（640px未満）はリスト表示、PC（640px以上）はカレンダー表示をデフォルトに設定
         let currentViewMode = window.innerWidth < 640 ? 'list' : 'calendar';
 
         // 統合検索フィルター状態
         let currentSearchQuery = '';
-        let filterThisWeekendOnly = false; // 今週末（土日）ワンタップ絞り込み
+        let quickDateFilter = 'none'; // 'none' | 'today' | 'thisWeekend' | 'nextWeekend'
         let selectedArea = 'すべて';
         let selectedCategories = new Set(); // 空の場合は「すべて」扱い（複数選択 OR 検索）
         let selectedMonths = new Set(); // 空の場合は「すべて」扱い（リスト表示時の複数選択 OR 検索：0〜11）
@@ -772,16 +814,26 @@
         const itemsPerPage = 6;
         let currentPage = 1;
 
-        // 今週末（直近の土曜・日曜）の日付範囲を取得するヘルパー
-        // ※基準日が日曜日の場合は「その週末（前日の土曜〜当日日曜）」、それ以外は「次の土曜〜日曜」を返す
-        function getTargetWeekendRange(baseDate) {
+        // クイック日程チップ（今日・今週末・来週末）の日付範囲を取得するヘルパー
+        function getQuickDateRange(mode, baseDate) {
             const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+            if (mode === 'today') {
+                const start = new Date(d);
+                start.setHours(0, 0, 0, 0);
+                const end = new Date(d);
+                end.setHours(23, 59, 59, 999);
+                return { start, end };
+            }
+
             const day = d.getDay(); // 0:日, 6:土
             const saturday = new Date(d);
             if (day === 0) {
                 saturday.setDate(d.getDate() - 1);
             } else {
                 saturday.setDate(d.getDate() + (6 - day));
+            }
+            if (mode === 'nextWeekend') {
+                saturday.setDate(saturday.getDate() + 7);
             }
             saturday.setHours(0, 0, 0, 0);
 
@@ -798,10 +850,35 @@
             const start = new Date(event['日時']);
             if (isNaN(start.getTime())) return false;
 
-            const end = event['終了日時'] ? new Date(event['終了日時']) : new Date(start.getFullYear(), start.getMonth(), start.getDate(), 23, 59, 59);
+            const end = event['終了日時']
+                ? new Date(event['終了日時'])
+                : new Date(start.getFullYear(), start.getMonth(), start.getDate(), 23, 59, 59);
             const validEnd = isNaN(end.getTime()) ? start : end;
 
             return start <= rangeEnd && validEnd >= rangeStart;
+        }
+
+        // イベントが指定年月（year, month: 0〜11）と1日でも重なっているか判定
+        function isEventInMonth(event, year, month) {
+            const monthStart = new Date(year, month, 1, 0, 0, 0, 0);
+            const monthEnd = new Date(year, month + 1, 0, 23, 59, 59, 999);
+            return isEventInDateRange(event, monthStart, monthEnd);
+        }
+
+        // イベントが指定月番号（0〜11、年問わず）に1日でも重なっているか判定
+        function isEventInAnyMonthNumber(event, monthNum) {
+            if (!event['日時']) return false;
+            const start = new Date(event['日時']);
+            if (isNaN(start.getTime())) return false;
+            const end = event['終了日時']
+                ? new Date(event['終了日時'])
+                : new Date(start.getFullYear(), start.getMonth(), start.getDate(), 23, 59, 59);
+            const validEnd = isNaN(end.getTime()) ? start : end;
+
+            for (let y = start.getFullYear(); y <= validEnd.getFullYear(); y++) {
+                if (isEventInMonth(event, y, monthNum)) return true;
+            }
+            return false;
         }
 
         // エリア定義
@@ -883,13 +960,11 @@
         // ==========================================
         // ユーティリティ関数
         // ==========================================
-        // 全角・半角・大文字・小文字の表記ゆれを正規化
         function normalizeText(str) {
             if (str === null || str === undefined) return '';
             return String(str).normalize('NFKC').toLowerCase().trim();
         }
 
-        // URL安全性検証（XSS防止）
         function isSafeHttpUrl(url) {
             if (!url || typeof url !== 'string') return false;
             try {
@@ -900,7 +975,6 @@
             }
         }
 
-        // イベントが終了済みかどうか判定
         function isEventEnded(event, now) {
             const endStr = event['終了日時'];
             const startStr = event['日時'];
@@ -927,13 +1001,28 @@
             return false;
         }
 
-        // チップボタンのスタイルクラス生成
         function getChipButtonClass(isActive) {
             const base = 'px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border cursor-pointer select-none';
             if (isActive) {
                 return `${base} bg-custom-orange text-white border-custom-orange shadow-sm`;
             }
             return `${base} bg-white text-gray-700 border-orange-200 hover:border-custom-orange hover:text-custom-orange`;
+        }
+
+        // 黄金角（137.508度）HSL自動生成による無制限パステルカラー割り当て（同じイベントは常に同じ色）
+        function getEventPillColor(event) {
+            const key = `${event['タイトル'] || ''}_${event['日時'] || ''}`;
+            let hash = 2166136261;
+            for (let i = 0; i < key.length; i++) {
+                hash ^= key.charCodeAt(i);
+                hash = Math.imul(hash, 16777619) >>> 0;
+            }
+            const hue = Math.round((hash * 137.508) % 360);
+            return {
+                bg: `hsl(${hue}, 88%, 92%)`,
+                border: `hsl(${hue}, 78%, 74%)`,
+                text: `hsl(${hue}, 65%, 24%)`
+            };
         }
 
         // ==========================================
@@ -1074,11 +1163,7 @@
                         selectedMonths.delete(opt.value);
                     } else {
                         selectedMonths.add(opt.value);
-                        // 単月または複数月選択時、カレンダー側の基準月も直近で選ばれた月に合わせておく
-                        const matchingEvent = allEvents.find(ev => {
-                            const d = new Date(ev['日時']);
-                            return !isNaN(d.getTime()) && d.getMonth() === opt.value;
-                        });
+                        const matchingEvent = allEvents.find(ev => isEventInAnyMonthNumber(ev, opt.value));
                         if (matchingEvent) {
                             const d = new Date(matchingEvent['日時']);
                             currentCalendarDate = new Date(d.getFullYear(), opt.value, 1);
@@ -1102,7 +1187,7 @@
         // ==========================================
         function applyFiltersAndRender() {
             const now = new Date();
-            const weekendRange = getTargetWeekendRange(now);
+            const activeDateRange = quickDateFilter !== 'none' ? getQuickDateRange(quickDateFilter, now) : null;
             const normalizedQuery = normalizeText(currentSearchQuery);
             const queryTokens = normalizedQuery ? normalizedQuery.split(/\s+/).filter(Boolean) : [];
 
@@ -1111,7 +1196,7 @@
 
             const hasActiveFilter =
                 queryTokens.length > 0 ||
-                filterThisWeekendOnly ||
+                quickDateFilter !== 'none' ||
                 selectedArea !== 'すべて' ||
                 selectedCategories.size > 0 ||
                 selectedLocationType !== 'すべて' ||
@@ -1119,15 +1204,13 @@
 
             modeLabelEl.textContent = hasActiveFilter ? '（絞り込み中）' : '（すべて）';
 
-            // 1. 共通フィルター（キーワード・今週末・エリア・カテゴリ複数OR・屋内外・終了済み除外）
+            // 1. 共通フィルター
             const baseFiltered = allEvents.filter(event => {
-                // 終了済み除外判定
                 if (hidePastEvents && isEventEnded(event, now)) {
                     return false;
                 }
 
-                // 今週末（土日）ワンタップ判定
-                if (filterThisWeekendOnly && !isEventInDateRange(event, weekendRange.start, weekendRange.end)) {
+                if (activeDateRange && !isEventInDateRange(event, activeDateRange.start, activeDateRange.end)) {
                     return false;
                 }
 
@@ -1139,14 +1222,12 @@
                 const eventArea = normalizeText(event['エリア']);
                 const recommended = normalizeText(event['おすすめ']);
 
-                // スペース区切りANDキーワード検索
                 if (queryTokens.length > 0) {
                     const combinedText = `${title} ${subtitle} ${address} ${venue} ${supplement} ${eventArea} ${recommended}`;
                     const matchesAllTokens = queryTokens.every(token => combinedText.includes(token));
                     if (!matchesAllTokens) return false;
                 }
 
-                // エリア判定（エリア列 ＋ 住所列の両方を参照）
                 if (selectedArea !== 'すべて') {
                     const normSelectedArea = normalizeText(selectedArea);
                     const cities = (areaCityMap[selectedArea] || []).map(normalizeText);
@@ -1160,7 +1241,6 @@
                     if (!isAreaMatch) return false;
                 }
 
-                // カテゴリ判定（複数選択時はOR検索：いずれかに一致すればOK）
                 if (selectedCategories.size > 0) {
                     const matchesAnyCategory = Array.from(selectedCategories).some(catId => {
                         const catDef = CATEGORY_OPTIONS.find(c => c.id === catId);
@@ -1176,7 +1256,6 @@
                     if (!matchesAnyCategory) return false;
                 }
 
-                // 開催場所（屋内・屋外）判定
                 if (selectedLocationType !== 'すべて') {
                     const locationTarget = `${venue} ${supplement}`;
                     if (selectedLocationType === '屋内') {
@@ -1197,27 +1276,23 @@
             if (currentViewMode === 'list') {
                 const listTargetEvents = selectedMonths.size === 0
                     ? baseFiltered
-                    : baseFiltered.filter(ev => {
-                        const d = new Date(ev['日時']);
-                        return !isNaN(d.getTime()) && selectedMonths.has(d.getMonth());
-                    });
+                    : baseFiltered.filter(ev =>
+                        Array.from(selectedMonths).some(m => isEventInAnyMonthNumber(ev, m))
+                    );
 
                 countEl.textContent = String(listTargetEvents.length);
                 renderEventList(listTargetEvents, now);
             } else {
                 const targetYear = currentCalendarDate.getFullYear();
                 const targetMonth = currentCalendarDate.getMonth();
-                const monthEvents = baseFiltered.filter(ev => {
-                    const d = new Date(ev['日時']);
-                    return !isNaN(d.getTime()) && d.getFullYear() === targetYear && d.getMonth() === targetMonth;
-                });
+                const monthEvents = baseFiltered.filter(ev => isEventInMonth(ev, targetYear, targetMonth));
                 countEl.textContent = String(monthEvents.length);
                 renderCalendar(targetYear, targetMonth, baseFiltered);
             }
         }
 
         // ==========================================
-        // リスト表示描画（スマホ最適化カード ＋ ページネーション）
+        // リスト表示描画（縦横対応サムネイル＋タイトル1行固定＋常時2行タグ）
         // ==========================================
         function renderEventList(eventsToRender, now) {
             const eventListDiv = document.getElementById('event-list');
@@ -1259,7 +1334,7 @@
             pageEvents.forEach(event => {
                 const ended = isEventEnded(event, now);
                 const card = document.createElement('article');
-                card.className = `event-card-interactive bg-white border ${ended ? 'event-ended-grayscale border-gray-300 bg-gray-50/70 opacity-80' : 'border-orange-200'} rounded-2xl p-3.5 sm:p-4 shadow-sm cursor-pointer flex flex-col justify-between gap-2.5`;
+                card.className = `event-card-interactive bg-white border ${ended ? 'border-gray-300 event-ended-grayscale opacity-80' : 'border-orange-200'} rounded-2xl p-3.5 sm:p-4 shadow-sm cursor-pointer flex flex-col justify-between gap-2`;
                 card.setAttribute('tabindex', '0');
                 card.setAttribute('role', 'button');
                 card.addEventListener('click', () => showEventDetails(event));
@@ -1270,7 +1345,7 @@
                     }
                 });
 
-                // 上段：日時バッジ ＋ エリアバッジ ＋ ステータス
+                // 1段目：日時バッジ ＋ エリアバッジ ＋ ステータス
                 const topRow = document.createElement('div');
                 topRow.className = 'flex flex-wrap items-center justify-between gap-2';
 
@@ -1302,89 +1377,88 @@
 
                 if (ended) {
                     const endedBadge = document.createElement('span');
-                    endedBadge.className = 'inline-block bg-gray-200 text-gray-600 text-[11px] font-bold font-readable px-2 py-0.5 rounded-full';
+                    endedBadge.className = 'inline-block bg-gray-200 text-gray-700 text-[11px] font-bold font-readable px-2 py-0.5 rounded-full';
                     endedBadge.textContent = '終了';
                     topRow.appendChild(endedBadge);
                 }
 
-                // タイトル行（サムネイルに圧迫されないようカード全幅で配置し、1行固定で改行を防止）
+                // 2段目：タイトル（カード横幅いっぱいで1行固定・改行なし）
                 const titleEl = document.createElement('h4');
-                titleEl.className = 'text-sm sm:text-base font-extrabold text-gray-900 truncate';
+                titleEl.className = 'text-base sm:text-lg font-extrabold text-gray-900 leading-snug truncate';
                 titleEl.textContent = event['タイトル'] || 'タイトルなし';
-                titleEl.title = event['タイトル'] || '';
 
-                // 中〜下段：左に会場・補足・ハッシュタグ2行、右に正方形サムネイル（詳細＞を廃止して画像スペースを拡大）
+                // 3段目：左側に会場・補足・常時2行タグ、右側に縦横比対応のサムネイル写真
                 const middleRow = document.createElement('div');
                 middleRow.className = 'flex items-stretch justify-between gap-3';
 
-                const leftContentCol = document.createElement('div');
-                leftContentCol.className = 'flex flex-col justify-between flex-1 min-w-0 gap-1.5';
+                const leftInfoCol = document.createElement('div');
+                leftInfoCol.className = 'flex-1 min-w-0 flex flex-col justify-between gap-1.5';
 
-                const bodyDiv = document.createElement('div');
-                bodyDiv.className = 'space-y-1 min-w-0';
+                const textPart = document.createElement('div');
+                textPart.className = 'space-y-1';
 
                 if (event['会場']) {
                     const venueEl = document.createElement('p');
                     venueEl.className = 'text-xs sm:text-sm font-semibold font-readable text-gray-600 truncate';
                     venueEl.textContent = `会場：${event['会場']}`;
-                    bodyDiv.appendChild(venueEl);
+                    textPart.appendChild(venueEl);
                 }
 
                 const summaryText = event['サブタイトル'] || event['補足'] || '';
                 if (summaryText) {
                     const descEl = document.createElement('p');
-                    descEl.className = 'text-xs sm:text-sm font-readable text-gray-600 line-clamp-2 leading-relaxed pt-0.5';
+                    descEl.className = 'text-xs sm:text-sm font-readable text-gray-600 line-clamp-2 leading-relaxed';
                     descEl.textContent = summaryText;
-                    bodyDiv.appendChild(descEl);
+                    textPart.appendChild(descEl);
                 }
 
-                leftContentCol.appendChild(bodyDiv);
+                leftInfoCol.appendChild(textPart);
 
-                // ジャンルのハッシュタグ（常時2行分の高さ・最大2つのハッシュタグを1行ずつ表示）
+                // 常時2行分の高さを確保し、最大2つまで1行ずつハッシュタグを表示
                 const tagContainer = document.createElement('div');
-                tagContainer.className = 'flex flex-col justify-end gap-1 min-h-[2.75rem] pt-1 border-t border-orange-50 font-readable';
-                if (event['おすすめ']) {
-                    const tags = String(event['おすすめ']).split(/[、,]/).map(t => t.trim()).filter(Boolean).slice(0, 2);
-                    tags.forEach(tag => {
-                        const tagSpan = document.createElement('span');
-                        tagSpan.className = 'inline-block w-fit max-w-full truncate text-[11px] leading-tight text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md';
-                        tagSpan.textContent = `#${tag}`;
-                        tagContainer.appendChild(tagSpan);
-                    });
-                }
-                leftContentCol.appendChild(tagContainer);
+                tagContainer.className = 'flex flex-col justify-end gap-1 min-h-[2.75rem] pt-1 font-readable';
+                const tags = event['おすすめ']
+                    ? String(event['おすすめ']).split(/[、,]/).map(t => t.trim()).filter(Boolean).slice(0, 2)
+                    : [];
+                tags.forEach(tag => {
+                    const tagSpan = document.createElement('span');
+                    tagSpan.className = 'self-start max-w-full truncate text-[11px] text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md';
+                    tagSpan.textContent = `#${tag}`;
+                    tagContainer.appendChild(tagSpan);
+                });
+                leftInfoCol.appendChild(tagContainer);
 
-                middleRow.appendChild(leftContentCol);
+                middleRow.appendChild(leftInfoCol);
 
+                // 右側サムネイル（縦長・横長・正方形の比率を自動判定し見切れなく表示）
                 const thumbUrl = resolveEventImageUrl(event['画像']);
                 if (thumbUrl) {
-                    const thumbWrapper = document.createElement('div');
-                    thumbWrapper.className = 'w-[84px] h-[84px] sm:w-24 sm:h-24 self-end rounded-xl overflow-hidden border border-orange-100 bg-orange-50/40 shrink-0 shadow-2xs flex items-center justify-center';
+                    const thumbBox = document.createElement('div');
+                    thumbBox.className = 'shrink-0 self-center w-[84px] h-[84px] sm:w-[96px] sm:h-[96px] rounded-xl overflow-hidden border border-orange-200 bg-orange-50/40 flex items-center justify-center transition-all duration-150';
 
                     const thumbImg = document.createElement('img');
                     thumbImg.src = thumbUrl;
                     thumbImg.alt = event['タイトル'] || 'イベントサムネイル';
                     thumbImg.loading = 'lazy';
-                    thumbImg.className = 'w-full h-full object-contain transition-all duration-200';
+                    thumbImg.className = 'w-full h-full object-contain';
                     thumbImg.onload = () => {
-                        const nw = thumbImg.naturalWidth;
-                        const nh = thumbImg.naturalHeight;
-                        if (!nw || !nh) return;
-                        const ratio = nw / nh;
-                        if (ratio < 0.85) {
-                            // 縦長画像（ポスター等）：縦のスペースを活かして全体が見やすく収まる比率に調整
-                            thumbWrapper.className = 'w-[72px] h-[96px] sm:w-[82px] sm:h-[108px] self-end rounded-xl overflow-hidden border border-orange-100 bg-orange-50/40 shrink-0 shadow-2xs flex items-center justify-center';
-                        } else if (ratio > 1.35) {
-                            // 横長画像（バナー等）：横幅を少し広げて上下余白を最小限に調整
-                            thumbWrapper.className = 'w-[104px] h-[74px] sm:w-[118px] sm:h-[82px] self-end rounded-xl overflow-hidden border border-orange-100 bg-orange-50/40 shrink-0 shadow-2xs flex items-center justify-center';
+                        const w = thumbImg.naturalWidth;
+                        const h = thumbImg.naturalHeight;
+                        if (w && h) {
+                            const ratio = w / h;
+                            if (ratio < 0.85) {
+                                thumbBox.className = 'shrink-0 self-center w-[72px] h-[96px] sm:w-[82px] sm:h-[108px] rounded-xl overflow-hidden border border-orange-200 bg-orange-50/40 flex items-center justify-center transition-all duration-150';
+                            } else if (ratio > 1.2) {
+                                thumbBox.className = 'shrink-0 self-center w-[104px] h-[74px] sm:w-[118px] sm:h-[82px] rounded-xl overflow-hidden border border-orange-200 bg-orange-50/40 flex items-center justify-center transition-all duration-150';
+                            }
                         }
                     };
                     thumbImg.onerror = () => {
-                        thumbWrapper.remove();
+                        thumbBox.remove();
                     };
 
-                    thumbWrapper.appendChild(thumbImg);
-                    middleRow.appendChild(thumbWrapper);
+                    thumbBox.appendChild(thumbImg);
+                    middleRow.appendChild(thumbBox);
                 }
 
                 card.appendChild(topRow);
@@ -1463,35 +1537,40 @@
                 grid.appendChild(emptyCell);
             }
 
-            let monthHitCount = 0;
+            const now = new Date();
+            const isCurrentYearMonth = now.getFullYear() === year && now.getMonth() === month;
+            const todayDateNum = now.getDate();
+            const monthHitCount = eventsSource.filter(ev => isEventInMonth(ev, year, month)).length;
 
             for (let day = 1; day <= numDaysInMonth; day++) {
+                const isToday = isCurrentYearMonth && day === todayDateNum;
                 const dayCell = document.createElement('div');
-                dayCell.className = 'calendar-day';
+                dayCell.className = isToday ? 'calendar-day bg-orange-50/40' : 'calendar-day';
 
                 const dayNumDiv = document.createElement('div');
-                dayNumDiv.className = 'day-number font-semibold font-readable text-gray-700 mb-1';
+                if (isToday) {
+                    dayNumDiv.className = 'day-number inline-flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-custom-orange text-white font-bold font-readable mb-1 shadow-xs';
+                } else {
+                    dayNumDiv.className = 'day-number font-semibold font-readable text-gray-700 mb-1';
+                }
                 dayNumDiv.textContent = String(day);
                 dayCell.appendChild(dayNumDiv);
 
-                const dayEvents = eventsSource.filter(event => {
-                    try {
-                        const eventDate = new Date(event['日時']);
-                        return eventDate.getFullYear() === year &&
-                               eventDate.getMonth() === month &&
-                               eventDate.getDate() === day;
-                    } catch (_) {
-                        return false;
-                    }
-                });
-
-                monthHitCount += dayEvents.length;
+                const dayStart = new Date(year, month, day, 0, 0, 0, 0);
+                const dayEnd = new Date(year, month, day, 23, 59, 59, 999);
+                const dayEvents = eventsSource.filter(event => isEventInDateRange(event, dayStart, dayEnd));
 
                 dayEvents.forEach(event => {
-                    const ended = isEventEnded(event, new Date());
+                    const ended = isEventEnded(event, now);
                     const eventItem = document.createElement('button');
                     eventItem.type = 'button';
                     eventItem.className = `event-item font-readable ${ended ? 'is-ended' : ''}`;
+                    if (!ended) {
+                        const palette = getEventPillColor(event);
+                        eventItem.style.backgroundColor = palette.bg;
+                        eventItem.style.borderColor = palette.border;
+                        eventItem.style.color = palette.text;
+                    }
                     eventItem.textContent = event['タイトル'] || 'イベント';
                     eventItem.addEventListener('click', () => showEventDetails(event));
                     dayCell.appendChild(eventItem);
@@ -2030,21 +2109,35 @@
         }
 
         // ==========================================
-        // 初期化・イベントリスナー登録
+        // 初期化＆イベントリスナー登録
         // ==========================================
         document.addEventListener('DOMContentLoaded', () => {
-            const yearSpan = document.getElementById('copyrightYear');
-            if (yearSpan) {
-                yearSpan.textContent = String(new Date().getFullYear());
+            const copyrightYearEl = document.getElementById('copyrightYear');
+            if (copyrightYearEl) {
+                copyrightYearEl.textContent = String(new Date().getFullYear());
             }
 
-            // 今週末チップの日付ラベル初期化
-            const weekendRange = getTargetWeekendRange(new Date());
+            // クイック日程チップ（今日・今週末・来週末）の日付ラベル初期化
+            const initNow = new Date();
+            const todayRange = getQuickDateRange('today', initNow);
+            const thisWeekendRange = getQuickDateRange('thisWeekend', initNow);
+            const nextWeekendRange = getQuickDateRange('nextWeekend', initNow);
+
+            const todayRangeLabel = document.getElementById('todayRangeLabel');
+            if (todayRangeLabel) {
+                todayRangeLabel.textContent = `(${todayRange.start.getMonth() + 1}/${todayRange.start.getDate()})`;
+            }
             const weekendRangeLabel = document.getElementById('thisWeekendRangeLabel');
             if (weekendRangeLabel) {
-                const satStr = `${weekendRange.start.getMonth() + 1}/${weekendRange.start.getDate()}`;
-                const sunStr = `${weekendRange.end.getMonth() + 1}/${weekendRange.end.getDate()}`;
+                const satStr = `${thisWeekendRange.start.getMonth() + 1}/${thisWeekendRange.start.getDate()}`;
+                const sunStr = `${thisWeekendRange.end.getMonth() + 1}/${thisWeekendRange.end.getDate()}`;
                 weekendRangeLabel.textContent = `(${satStr}・${sunStr})`;
+            }
+            const nextWeekendRangeLabel = document.getElementById('nextWeekendRangeLabel');
+            if (nextWeekendRangeLabel) {
+                const satStr = `${nextWeekendRange.start.getMonth() + 1}/${nextWeekendRange.start.getDate()}`;
+                const sunStr = `${nextWeekendRange.end.getMonth() + 1}/${nextWeekendRange.end.getDate()}`;
+                nextWeekendRangeLabel.textContent = `(${satStr}・${sunStr})`;
             }
 
             // チップUIの初期描画
@@ -2056,12 +2149,23 @@
             // 画面幅に応じた初期表示モード同期
             syncViewSwitcherUI();
 
+            // 表示切替ボタン（リスト表示 / カレンダー表示）
+            const listViewBtn = document.getElementById('listViewBtn');
+            const calendarViewBtn = document.getElementById('calendarViewBtn');
+            if (listViewBtn) {
+                listViewBtn.addEventListener('click', () => switchViewMode('list'));
+            }
+            if (calendarViewBtn) {
+                calendarViewBtn.addEventListener('click', () => switchViewMode('calendar'));
+            }
+
             // キーワード検索入力・クリア制御（リアルタイム検索）
             const searchInput = document.getElementById('searchInput');
             const clearInputBtn = document.getElementById('clearInputBtn');
             let searchDebounceTimer = null;
 
             const syncInputClearButton = () => {
+                if (!searchInput || !clearInputBtn) return;
                 if (searchInput.value.trim().length > 0) {
                     clearInputBtn.classList.remove('hidden');
                 } else {
@@ -2069,52 +2173,64 @@
                 }
             };
 
-            searchInput.addEventListener('input', () => {
-                syncInputClearButton();
-                clearTimeout(searchDebounceTimer);
-                searchDebounceTimer = setTimeout(() => {
-                    currentSearchQuery = searchInput.value;
-                    currentPage = 1;
-                    applyFiltersAndRender();
-                }, 180);
-            });
-
-            searchInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
+            if (searchInput) {
+                searchInput.addEventListener('input', () => {
+                    syncInputClearButton();
                     clearTimeout(searchDebounceTimer);
-                    currentSearchQuery = searchInput.value;
+                    searchDebounceTimer = setTimeout(() => {
+                        currentSearchQuery = searchInput.value;
+                        currentPage = 1;
+                        applyFiltersAndRender();
+                    }, 180);
+                });
+
+                searchInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        clearTimeout(searchDebounceTimer);
+                        currentSearchQuery = searchInput.value;
+                        currentPage = 1;
+                        applyFiltersAndRender();
+                    }
+                });
+            }
+
+            if (clearInputBtn && searchInput) {
+                clearInputBtn.addEventListener('click', () => {
+                    searchInput.value = '';
+                    currentSearchQuery = '';
+                    syncInputClearButton();
                     currentPage = 1;
                     applyFiltersAndRender();
-                }
-            });
+                    searchInput.focus();
+                });
+            }
 
-            clearInputBtn.addEventListener('click', () => {
-                searchInput.value = '';
-                currentSearchQuery = '';
-                syncInputClearButton();
-                currentPage = 1;
-                applyFiltersAndRender();
-                searchInput.focus();
-            });
+            // クイック日程チップ（今日・今週末・来週末）排他切替制御
+            const quickDateChips = document.querySelectorAll('.quick-date-chip');
+            const syncQuickDateChipsUI = () => {
+                const activeCls = 'quick-date-chip px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-custom-orange bg-custom-orange text-white shadow-sm cursor-pointer select-none flex items-center gap-1';
+                const inactiveCls = 'quick-date-chip px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-orange-300 bg-orange-50 text-custom-orange hover:bg-orange-100 cursor-pointer select-none flex items-center gap-1';
+                quickDateChips.forEach(chip => {
+                    const isSelected = chip.dataset.dateFilter === quickDateFilter;
+                    chip.setAttribute('aria-pressed', String(isSelected));
+                    chip.className = isSelected ? activeCls : inactiveCls;
+                });
+            };
 
-            // 今週末ワンタップチップ制御
-            const thisWeekendChip = document.getElementById('thisWeekendChip');
-            if (thisWeekendChip) {
-                thisWeekendChip.addEventListener('click', () => {
-                    filterThisWeekendOnly = !filterThisWeekendOnly;
-                    thisWeekendChip.setAttribute('aria-pressed', String(filterThisWeekendOnly));
-                    if (filterThisWeekendOnly) {
-                        thisWeekendChip.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-custom-orange bg-custom-orange text-white shadow-sm cursor-pointer select-none flex items-center gap-1';
-                        // 今週末が属する月にカレンダー基準月も合わせておく
-                        currentCalendarDate = new Date(weekendRange.start.getFullYear(), weekendRange.start.getMonth(), 1);
-                    } else {
-                        thisWeekendChip.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-orange-300 bg-orange-50 text-custom-orange hover:bg-orange-100 cursor-pointer select-none flex items-center gap-1';
+            quickDateChips.forEach(chip => {
+                chip.addEventListener('click', () => {
+                    const targetMode = chip.dataset.dateFilter;
+                    quickDateFilter = (quickDateFilter === targetMode) ? 'none' : targetMode;
+                    syncQuickDateChipsUI();
+                    if (quickDateFilter !== 'none') {
+                        const range = getQuickDateRange(quickDateFilter, new Date());
+                        currentCalendarDate = new Date(range.start.getFullYear(), range.start.getMonth(), 1);
                     }
                     currentPage = 1;
                     applyFiltersAndRender();
                 });
-            }
+            });
 
             // 詳細フィルターアコーディオン開閉
             const toggleDetailFilterBtn = document.getElementById('toggleDetailFilterBtn');
@@ -2139,15 +2255,12 @@
             const clearSearchButton = document.getElementById('clearSearchButton');
             if (clearSearchButton) {
                 clearSearchButton.addEventListener('click', () => {
-                    searchInput.value = '';
+                    if (searchInput) searchInput.value = '';
                     currentSearchQuery = '';
                     syncInputClearButton();
 
-                    filterThisWeekendOnly = false;
-                    if (thisWeekendChip) {
-                        thisWeekendChip.setAttribute('aria-pressed', 'false');
-                        thisWeekendChip.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition duration-150 shrink-0 border border-orange-300 bg-orange-50 text-custom-orange hover:bg-orange-100 cursor-pointer select-none flex items-center gap-1';
-                    }
+                    quickDateFilter = 'none';
+                    syncQuickDateChipsUI();
 
                     selectedArea = 'すべて';
                     selectedCategories.clear();
@@ -2175,11 +2288,7 @@
                 });
             }
 
-            // リスト表示 ⇄ カレンダー表示切り替え
-            document.getElementById('listViewBtn').addEventListener('click', () => switchViewMode('list'));
-            document.getElementById('calendarViewBtn').addEventListener('click', () => switchViewMode('calendar'));
-
-            // カレンダー月移動ボタン
+            // カレンダー月移動＆今月へ戻るボタン
             document.getElementById('prevMonth').addEventListener('click', () => {
                 currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
                 applyFiltersAndRender();
@@ -2188,6 +2297,14 @@
                 currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1);
                 applyFiltersAndRender();
             });
+            const resetToCurrentMonthBtn = document.getElementById('resetToCurrentMonthBtn');
+            if (resetToCurrentMonthBtn) {
+                resetToCurrentMonthBtn.addEventListener('click', () => {
+                    const now = new Date();
+                    currentCalendarDate = new Date(now.getFullYear(), now.getMonth(), 1);
+                    applyFiltersAndRender();
+                });
+            }
 
             // リストページネーションボタン
             document.getElementById('prevPageButton').addEventListener('click', () => {
@@ -2199,10 +2316,9 @@
             document.getElementById('nextPageButton').addEventListener('click', () => {
                 const listTargetEvents = selectedMonths.size === 0
                     ? filteredEvents
-                    : filteredEvents.filter(ev => {
-                        const d = new Date(ev['日時']);
-                        return !isNaN(d.getTime()) && selectedMonths.has(d.getMonth());
-                    });
+                    : filteredEvents.filter(ev =>
+                        Array.from(selectedMonths).some(m => isEventInAnyMonthNumber(ev, m))
+                    );
                 const totalPages = Math.ceil(listTargetEvents.length / itemsPerPage);
                 if (currentPage < totalPages) {
                     currentPage++;
@@ -2228,14 +2344,12 @@
                     const deltaX = e.changedTouches[0].clientX - touchStartX;
                     const deltaY = e.changedTouches[0].clientY - touchStartY;
 
-                    // 縦スクロールの誤爆を防ぎつつ、50px以上の明確な横スワイプでページ移動
                     if (Math.abs(deltaX) > 50 && Math.abs(deltaX) > Math.abs(deltaY) * 1.4) {
                         const listTargetEvents = selectedMonths.size === 0
                             ? filteredEvents
-                            : filteredEvents.filter(ev => {
-                                const d = new Date(ev['日時']);
-                                return !isNaN(d.getTime()) && selectedMonths.has(d.getMonth());
-                            });
+                            : filteredEvents.filter(ev =>
+                                Array.from(selectedMonths).some(m => isEventInAnyMonthNumber(ev, m))
+                            );
                         const totalPages = Math.ceil(listTargetEvents.length / itemsPerPage);
 
                         if (deltaX < 0 && currentPage < totalPages) {
@@ -2264,6 +2378,15 @@
             closeImageModalButton.addEventListener('click', closeImageModal);
             imageDisplayModal.addEventListener('click', (e) => {
                 if (e.target === imageDisplayModal) closeImageModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    if (imageDisplayModal.classList.contains('show')) {
+                        closeImageModal();
+                    } else if (eventModal.classList.contains('show')) {
+                        closeEventDetails();
+                    }
+                }
             });
 
             // データ読み込み＆ナビゲーション現在地ハイライト
