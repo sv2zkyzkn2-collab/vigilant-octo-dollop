@@ -612,7 +612,7 @@
                 'おすすめ': 'お子様連れの家族、美味しい食べ物を食べたい',
                 '会場': '千葉みなとケーズハーバー周辺広場（屋外）',
                 'エリア': '湾岸',
-                '画像': 'https://placehold.co/800x500/FF6600/FFFFFF?text=Chiba+Minato+Xmas+Market'
+                '画像': 'https://placehold.co/500x720/FF6600/FFFFFF?text=Vertical+Poster%0AXmas+Market'
             },
             {
                 'タイトル': 'かしわクラフト＆フードマルシェ 2026',
@@ -642,7 +642,7 @@
                 'おすすめ': '運動を目的をしたアクティビティーを体験出来る、有名人や芸能人に会いたい方',
                 '会場': '船橋市総合体育館（船橋アリーナ・屋内）',
                 'エリア': '湾岸',
-                '画像': 'https://placehold.co/800x500/3B82F6/FFFFFF?text=Funabashi+Sports+Festa'
+                '画像': 'https://placehold.co/600x600/3B82F6/FFFFFF?text=Square+Flyer%0ASports+Festa'
             },
             {
                 'タイトル': '千葉の歴史・観光オンライン魅力発信セミナー',
@@ -657,7 +657,7 @@
                 'おすすめ': '一人で気軽に来れる',
                 '会場': 'オンライン開催（Zoom）',
                 'エリア': 'オンライン開催',
-                '画像': 'https://placehold.co/800x500/8B5CF6/FFFFFF?text=Chiba+Online+Seminar'
+                '画像': 'https://placehold.co/500x750/8B5CF6/FFFFFF?text=Vertical+Flyer%0AOnline+Seminar'
             },
             {
                 'タイトル': '成田山門前 冬の甘味と伝統工芸体験会',
@@ -1359,13 +1359,26 @@
                 const thumbUrl = resolveEventImageUrl(event['画像']);
                 if (thumbUrl) {
                     const thumbWrapper = document.createElement('div');
-                    thumbWrapper.className = 'w-[84px] h-[84px] sm:w-24 sm:h-24 self-end rounded-xl overflow-hidden border border-orange-100 bg-orange-50/40 shrink-0 shadow-2xs';
+                    thumbWrapper.className = 'w-[84px] h-[84px] sm:w-24 sm:h-24 self-end rounded-xl overflow-hidden border border-orange-100 bg-orange-50/40 shrink-0 shadow-2xs flex items-center justify-center';
 
                     const thumbImg = document.createElement('img');
                     thumbImg.src = thumbUrl;
                     thumbImg.alt = event['タイトル'] || 'イベントサムネイル';
                     thumbImg.loading = 'lazy';
-                    thumbImg.className = 'w-full h-full object-cover';
+                    thumbImg.className = 'w-full h-full object-contain transition-all duration-200';
+                    thumbImg.onload = () => {
+                        const nw = thumbImg.naturalWidth;
+                        const nh = thumbImg.naturalHeight;
+                        if (!nw || !nh) return;
+                        const ratio = nw / nh;
+                        if (ratio < 0.85) {
+                            // 縦長画像（ポスター等）：縦のスペースを活かして全体が見やすく収まる比率に調整
+                            thumbWrapper.className = 'w-[72px] h-[96px] sm:w-[82px] sm:h-[108px] self-end rounded-xl overflow-hidden border border-orange-100 bg-orange-50/40 shrink-0 shadow-2xs flex items-center justify-center';
+                        } else if (ratio > 1.35) {
+                            // 横長画像（バナー等）：横幅を少し広げて上下余白を最小限に調整
+                            thumbWrapper.className = 'w-[104px] h-[74px] sm:w-[118px] sm:h-[82px] self-end rounded-xl overflow-hidden border border-orange-100 bg-orange-50/40 shrink-0 shadow-2xs flex items-center justify-center';
+                        }
+                    };
                     thumbImg.onerror = () => {
                         thumbWrapper.remove();
                     };
