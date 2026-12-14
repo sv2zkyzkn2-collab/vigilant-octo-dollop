@@ -1313,12 +1313,15 @@
                 titleEl.textContent = event['タイトル'] || 'タイトルなし';
                 titleEl.title = event['タイトル'] || '';
 
-                // 中段：会場・補足 ＋ 右側に正方形サムネイル（画像がない場合は自動全幅）
+                // 中〜下段：左に会場・補足・ハッシュタグ2行、右に正方形サムネイル（詳細＞を廃止して画像スペースを拡大）
                 const middleRow = document.createElement('div');
-                middleRow.className = 'flex items-start justify-between gap-3';
+                middleRow.className = 'flex items-stretch justify-between gap-3';
+
+                const leftContentCol = document.createElement('div');
+                leftContentCol.className = 'flex flex-col justify-between flex-1 min-w-0 gap-1.5';
 
                 const bodyDiv = document.createElement('div');
-                bodyDiv.className = 'space-y-1 flex-1 min-w-0';
+                bodyDiv.className = 'space-y-1 min-w-0';
 
                 if (event['会場']) {
                     const venueEl = document.createElement('p');
@@ -1335,12 +1338,28 @@
                     bodyDiv.appendChild(descEl);
                 }
 
-                middleRow.appendChild(bodyDiv);
+                leftContentCol.appendChild(bodyDiv);
+
+                // ジャンルのハッシュタグ（常時2行分の高さ・最大2つのハッシュタグを1行ずつ表示）
+                const tagContainer = document.createElement('div');
+                tagContainer.className = 'flex flex-col justify-end gap-1 min-h-[2.75rem] pt-1 border-t border-orange-50 font-readable';
+                if (event['おすすめ']) {
+                    const tags = String(event['おすすめ']).split(/[、,]/).map(t => t.trim()).filter(Boolean).slice(0, 2);
+                    tags.forEach(tag => {
+                        const tagSpan = document.createElement('span');
+                        tagSpan.className = 'inline-block w-fit max-w-full truncate text-[11px] leading-tight text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md';
+                        tagSpan.textContent = `#${tag}`;
+                        tagContainer.appendChild(tagSpan);
+                    });
+                }
+                leftContentCol.appendChild(tagContainer);
+
+                middleRow.appendChild(leftContentCol);
 
                 const thumbUrl = resolveEventImageUrl(event['画像']);
                 if (thumbUrl) {
                     const thumbWrapper = document.createElement('div');
-                    thumbWrapper.className = 'w-[72px] h-[72px] sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-orange-100 bg-orange-50/40 shrink-0 shadow-2xs';
+                    thumbWrapper.className = 'w-[84px] h-[84px] sm:w-24 sm:h-24 self-end rounded-xl overflow-hidden border border-orange-100 bg-orange-50/40 shrink-0 shadow-2xs';
 
                     const thumbImg = document.createElement('img');
                     thumbImg.src = thumbUrl;
@@ -1355,33 +1374,9 @@
                     middleRow.appendChild(thumbWrapper);
                 }
 
-                // 下段：おすすめタグ
-                const footerRow = document.createElement('div');
-                footerRow.className = 'flex items-center justify-between pt-1.5 border-t border-orange-50 text-xs';
-
-                const tagContainer = document.createElement('div');
-                tagContainer.className = 'flex flex-wrap gap-1.5 font-readable';
-                if (event['おすすめ']) {
-                    const tags = String(event['おすすめ']).split(/[、,]/).map(t => t.trim()).filter(Boolean).slice(0, 2);
-                    tags.forEach(tag => {
-                        const tagSpan = document.createElement('span');
-                        tagSpan.className = 'text-[11px] text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md';
-                        tagSpan.textContent = `#${tag}`;
-                        tagContainer.appendChild(tagSpan);
-                    });
-                }
-
-                const detailHint = document.createElement('span');
-                detailHint.className = 'text-custom-orange font-bold shrink-0 ml-auto';
-                detailHint.textContent = '詳細 ›';
-
-                footerRow.appendChild(tagContainer);
-                footerRow.appendChild(detailHint);
-
                 card.appendChild(topRow);
                 card.appendChild(titleEl);
                 card.appendChild(middleRow);
-                card.appendChild(footerRow);
                 eventListDiv.appendChild(card);
             });
 
