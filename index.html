@@ -152,6 +152,18 @@
             background-color: #d1d5db !important;
             color: #374151 !important;
         }
+        .calendar-day .event-item:hover {
+            background-color: #fbbf24;
+            color: #7c2d12;
+        }
+        .calendar-day .event-item.is-ended {
+            background-color: #e5e7eb;
+            color: #6b7280;
+        }
+        .calendar-day .event-item.is-ended:hover {
+            background-color: #d1d5db;
+            color: #374151;
+        }
 
         /* 終了済みイベント全体のグレースケール処理 */
         .event-ended-grayscale {
@@ -584,29 +596,24 @@
 
             <!-- 8. 下部アクションボタン（有効なボタンだけ自動レイアウト・全幅活用） -->
             <div id="modalActionButtonsWrapper" class="space-y-2 pt-1">
-                <!-- 上段左右：公式（公式サイト・Instagram共通表記） ＆ 共有 -->
-                <div id="modalTopActionGrid" class="grid grid-cols-2 gap-2">
-                    <a id="modalOfficialSiteBtn" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-custom-orange hover:bg-opacity-90 active:scale-95 text-white font-bold text-xs sm:text-sm text-center shadow-sm transition flex items-center justify-center gap-1.5">
+                <!-- 上段中央：公式（公式サイト・Instagram共通表記） -->
+                <div id="modalOfficialSiteRow" class="flex justify-center">
+                    <a id="modalOfficialSiteBtn" href="#" target="_blank" rel="noopener noreferrer" class="w-4/5 sm:w-2/3 py-2.5 px-4 rounded-xl bg-custom-orange hover:bg-opacity-90 active:scale-95 text-white font-bold text-xs sm:text-sm text-center shadow-sm transition flex items-center justify-center gap-1.5">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
                         <span>公式</span>
                     </a>
+                </div>
 
+                <!-- 下段左右：共有 ＆ Googleマップ（Googleマップが無い場合は共有ボタンが横幅いっぱいに拡張） -->
+                <div id="modalBottomActionGrid" class="grid grid-cols-2 gap-2">
                     <button id="modalShareBtn" type="button" class="py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 active:scale-95 text-custom-orange border border-orange-300 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path></svg>
                         <span id="modalShareBtnLabel">共有</span>
                     </button>
-                </div>
 
-                <!-- 下段左右：Googleマップ ＆ Googleカレンダー -->
-                <div id="modalBottomActionGrid" class="grid grid-cols-2 gap-2">
                     <a id="modalGoogleMapBtn" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-white hover:bg-orange-50 active:scale-95 text-gray-800 border border-orange-300 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
                         <svg class="w-4 h-4 text-custom-orange shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                         <span>Googleマップ</span>
-                    </a>
-
-                    <a id="modalGoogleCalendarBtn" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-white hover:bg-orange-50 active:scale-95 text-gray-800 border border-orange-300 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
-                        <svg class="w-4 h-4 text-custom-orange shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                        <span>Googleカレンダー</span>
                     </a>
                 </div>
 
@@ -627,18 +634,6 @@
             <img id="modalImageContent" src="" alt="イベント画像" class="w-full h-full object-contain rounded-lg">
         </div>
     </div>
-
-    <!-- 画面右下：上へ戻るボタン（350px以上スクロール時のみ表示・モーダル表示中は裏に隠れる） -->
-    <button
-        id="backToTopBtn"
-        type="button"
-        aria-label="ページの上部へ戻る"
-        class="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-30 w-10 h-10 rounded-full bg-custom-orange hover:bg-opacity-90 active:scale-95 text-white shadow-md flex items-center justify-center transition-all duration-200 opacity-0 translate-y-2 pointer-events-none focus:outline-none focus:ring-2 focus:ring-orange-300"
-    >
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"></path>
-        </svg>
-    </button>
 
     <script>
         // ==========================================
@@ -1655,18 +1650,11 @@
                 openEventFromUrlParam();
             };
 
-            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-            const timeoutId = controller ? setTimeout(() => controller.abort(), 5000) : null;
-
             try {
                 if (!gasWebAppUrl.startsWith('https://script.google.com/macros/s/') || !gasWebAppUrl.endsWith('/exec')) {
                     throw new Error('GAS URL設定未完了');
                 }
                 const response = await fetch(gasWebAppUrl);
-                const response = await fetch(
-                    gasWebAppUrl,
-                    controller ? { signal: controller.signal } : undefined
-                );
                 if (!response.ok) {
                     throw new Error(`HTTPエラー (${response.status})`);
                 }
@@ -1677,7 +1665,6 @@
                 applyLoadedEvents(data, false);
             } catch (_) {
                 // プレビュー環境やオフライン時はテストデータを自動適用
-                // プレビュー環境・タイムアウト・オフライン時はテストデータを自動適用
                 if (Array.isArray(SAMPLE_TEST_EVENTS) && SAMPLE_TEST_EVENTS.length > 0) {
                     applyLoadedEvents(SAMPLE_TEST_EVENTS, true);
                 } else {
@@ -1685,8 +1672,6 @@
                     eventListDiv.textContent = errorText;
                     eventCalendarDiv.textContent = errorText;
                 }
-            } finally {
-                if (timeoutId !== null) clearTimeout(timeoutId);
             }
         }
 
@@ -2005,12 +1990,11 @@
 
             reserveBox.classList.toggle('hidden', !reserveVal && !recVal);
 
-            // 8. 下部アクションボタン（上段：公式＋共有 ／ 下段：Googleマップ＋Googleカレンダー）
-            const topActionGrid = document.getElementById('modalTopActionGrid');
+            // 8. 下部アクションボタン（公式サイト・共有・Googleマップ）
+            const officialSiteRow = document.getElementById('modalOfficialSiteRow');
             const officialSiteBtn = document.getElementById('modalOfficialSiteBtn');
             const bottomActionGrid = document.getElementById('modalBottomActionGrid');
             const googleMapBtn = document.getElementById('modalGoogleMapBtn');
-            const googleCalendarBtn = document.getElementById('modalGoogleCalendarBtn');
             const shareBtnLabel = document.getElementById('modalShareBtnLabel');
 
             shareBtnLabel.textContent = '共有';
@@ -2018,95 +2002,23 @@
             const hpUrl = getCleanValue(event['イベントホームページ']);
             if (isSafeHttpUrl(hpUrl)) {
                 officialSiteBtn.href = hpUrl;
-                officialSiteBtn.classList.remove('hidden');
-                topActionGrid.className = 'grid grid-cols-2 gap-2';
+                officialSiteRow.classList.remove('hidden');
             } else {
-                officialSiteBtn.removeAttribute('href');
-                officialSiteBtn.classList.add('hidden');
-                topActionGrid.className = 'grid grid-cols-1 gap-2';
+                officialSiteRow.classList.add('hidden');
             }
 
             const mapQuerySource = addressVal || venueVal;
             const isOnlineOnly = !mapQuerySource || (mapQuerySource.includes('オンライン') && !addressVal);
-            const hasGoogleMap = !isOnlineOnly;
-            if (hasGoogleMap) {
+            if (!isOnlineOnly) {
                 googleMapBtn.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuerySource)}`;
                 googleMapBtn.classList.remove('hidden');
-            } else {
-                googleMapBtn.removeAttribute('href');
-                googleMapBtn.classList.add('hidden');
-            }
-
-            const gcalUrl = buildGoogleCalendarUrl(event);
-            const hasGoogleCalendar = Boolean(gcalUrl);
-            if (hasGoogleCalendar) {
-                googleCalendarBtn.href = gcalUrl;
-                googleCalendarBtn.classList.remove('hidden');
-            } else {
-                googleCalendarBtn.removeAttribute('href');
-                googleCalendarBtn.classList.add('hidden');
-            }
-
-            if (hasGoogleMap && hasGoogleCalendar) {
                 bottomActionGrid.className = 'grid grid-cols-2 gap-2';
-                bottomActionGrid.classList.remove('hidden');
-            } else if (hasGoogleMap || hasGoogleCalendar) {
-                bottomActionGrid.className = 'grid grid-cols-1 gap-2';
-                bottomActionGrid.classList.remove('hidden');
             } else {
-                bottomActionGrid.classList.add('hidden');
+                googleMapBtn.classList.add('hidden');
+                bottomActionGrid.className = 'grid grid-cols-1 gap-2';
             }
 
             eventModal.classList.add('show');
-        }
-
-        // Googleカレンダー予定作成URLを生成
-        function buildGoogleCalendarUrl(event) {
-            const startRaw = getCleanValue(event['日時']);
-            if (!startRaw) return '';
-
-            const startDate = new Date(startRaw);
-            if (isNaN(startDate.getTime())) return '';
-
-            const endRaw = getCleanValue(event['終了日時']);
-            let endDate = endRaw ? new Date(endRaw) : null;
-            if (!endDate || isNaN(endDate.getTime()) || endDate <= startDate) {
-                endDate = new Date(startDate.getTime() + 60 * 60 * 1000);
-            }
-
-            const toGCalUtc = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-
-            const title = getCleanValue(event['タイトル']) || '千葉イベント';
-            const sub = getCleanValue(event['サブタイトル']);
-            const venue = getCleanValue(event['会場']);
-            const address = getCleanValue(event['住所']);
-            const supplement = getCleanValue(event['補足']);
-            const hpUrl = getCleanValue(event['イベントホームページ']);
-            const shareUrl = buildEventShareUrl(event);
-
-            const location = venue && address && !address.includes(venue)
-                ? `${venue} ${address}`
-                : (address || venue);
-
-            const detailParts = [
-                sub,
-                supplement,
-                isSafeHttpUrl(hpUrl) ? `公式URL: ${hpUrl}` : '',
-                `詳細ページ: ${shareUrl}`
-            ].filter(Boolean);
-
-            const params = new URLSearchParams({
-                action: 'TEMPLATE',
-                text: title,
-                dates: `${toGCalUtc(startDate)}/${toGCalUtc(endDate)}`,
-                ctz: 'Asia/Tokyo',
-                details: detailParts.join('\n\n')
-            });
-            if (location) {
-                params.set('location', location);
-            }
-
-            return `https://calendar.google.com/calendar/render?${params.toString()}`;
         }
 
         // スマホ標準共有シート（Web Share API）またはクリップボードコピー（千葉イベントカレンダーの個別URLを共有）
@@ -2480,29 +2392,6 @@
             // データ読み込み＆ナビゲーション現在地ハイライト
             fetchEventsFromGoogleSheet();
             highlightCurrentPageNav();
-
-            // 画面右下の「上へ戻る」ボタン（350px以上スクロール時のみ表示）
-            const backToTopBtn = document.getElementById('backToTopBtn');
-            if (backToTopBtn) {
-                let isBackToTopVisible = false;
-                const updateBackToTopVisibility = () => {
-                    const shouldShow = window.scrollY >= 350;
-                    if (shouldShow === isBackToTopVisible) return;
-                    isBackToTopVisible = shouldShow;
-                    if (shouldShow) {
-                        backToTopBtn.classList.remove('opacity-0', 'translate-y-2', 'pointer-events-none');
-                        backToTopBtn.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
-                    } else {
-                        backToTopBtn.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
-                        backToTopBtn.classList.add('opacity-0', 'translate-y-2', 'pointer-events-none');
-                    }
-                };
-                window.addEventListener('scroll', updateBackToTopVisibility, { passive: true });
-                backToTopBtn.addEventListener('click', () => {
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                });
-                updateBackToTopVisibility();
-            }
         });
     </script>
 </body>
