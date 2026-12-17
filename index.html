@@ -35,12 +35,12 @@
             word-break: normal;
         }
 
-        /* 長文・詳細・日時・住所・説明文はゴシック体 */
+        /* 案1：長文・詳細・日時・住所・説明文は読みやすいゴシック体にする */
         .font-readable {
             font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Inter', sans-serif;
         }
 
-        /* 横スクロールチップバー用 */
+        /* 横スクロールチップバー用（スクロールバー非表示） */
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
@@ -49,7 +49,7 @@
             scrollbar-width: none;
         }
 
-        /* 横スクロール右端のフェード */
+        /* 横スクロール右端のフェード演出（続きがあることを直感的に伝える） */
         .scroll-fade-wrapper {
             position: relative;
         }
@@ -64,7 +64,7 @@
             pointer-events: none;
         }
 
-        /* カレンダーのスタイル */
+        /* カレンダーの基本スタイル */
         .calendar-month {
             margin-bottom: 1rem;
             border: 1px solid #e2e8f0;
@@ -123,7 +123,7 @@
             }
         }
 
-        /* カレンダー内のイベント */
+        /* カレンダー内のイベントアイテム */
         .calendar-day .event-item {
             background-color: #FFFDD0;
             border: 1px solid transparent;
@@ -165,12 +165,12 @@
             color: #374151;
         }
 
-        /* 終了済みイベントのグレー化処理 */
+        /* 終了済みイベント全体のグレースケール処理 */
         .event-ended-grayscale {
             filter: grayscale(100%);
         }
 
-        /* リスト・検索カード共通ホバー */
+        /* リスト・検索カード共通ホバー演出 */
         .event-card-interactive {
             transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
         }
@@ -180,7 +180,7 @@
             border-color: #FF6600;
         }
 
-        /* ポップアップのスタイル */
+        /* ポップアップ（モーダル）のスタイル */
         .modal-overlay {
             position: fixed;
             top: 0;
@@ -247,7 +247,7 @@
             }
         }
 
-        /* ページ数ドット */
+        /* ページネーションのドットスタイル */
         .pagination-dot {
             width: 11px;
             height: 11px;
@@ -276,9 +276,23 @@
 <body class="antialiased">
 
 
-   
+    <!-- メインコンテンツラッパー（案4：スマホ時の外側余白をスリム化して文字横幅を確保） -->
+    <div class="min-h-screen flex flex-col items-center px-2 py-4 sm:p-6 lg:p-8">
+        <!-- タイトルセクション -->
+        <section class="w-full max-w-6xl text-center mb-4 sm:mb-7">
+            <h2 class="text-xl sm:text-4xl font-extrabold text-custom-orange mb-1.5 sm:mb-4 tracking-tight">Chiba Event Calendar</h2>
+            <div class="w-full flex justify-center items-center my-1.5 sm:my-4">
+                <hr class="border-t-2 sm:border-t-4 border-green-500 w-1/6 rounded-full mx-2.5 opacity-75">
+                <p class="text-base sm:text-2xl font-bold text-custom-orange whitespace-nowrap">千葉のイベント情報カレンダー</p>
+                <hr class="border-t-2 sm:border-t-4 border-green-500 w-1/6 rounded-full mx-2.5 opacity-75">
+            </div>
+            <!-- データソース通知バッジ -->
+            <div id="dataSourceNotice" class="hidden inline-flex items-center gap-1.5 bg-amber-100 text-amber-800 text-[11px] font-semibold font-readable px-2.5 py-0.5 rounded-full border border-amber-300 mt-1">
+                <span>テストデータ表示中（10件）</span>
+            </div>
+        </section>
 
-        <!-- メイン機能コンテナ -->
+        <!-- メイン機能コンテナ（案4：スマホ内余白をスリム化） -->
         <section id="mainContentSection" class="w-full max-w-6xl p-2 sm:p-7 mb-10 bg-custom-orange bg-opacity-10 rounded-2xl border border-custom-orange border-opacity-40 space-y-2.5 sm:space-y-4">
 
             <!-- ========================================== -->
@@ -309,7 +323,7 @@
                     </button>
                 </div>
 
-                <!-- クイック日程　 -->
+                <!-- クイック日程バー（今日・今週末・来週末ワンタップ絞り込み） -->
                 <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
                     <span class="text-[11px] font-bold text-gray-500 shrink-0">日程：</span>
                     <button
@@ -364,7 +378,7 @@
                     </div>
                 </div>
 
-                <!-- 詳細フィルター開閉 ＋ 条件クリア -->
+                <!-- 詳細フィルター開閉バー ＋ 条件クリア -->
                 <div class="pt-2 border-t border-orange-100 flex items-center justify-between gap-2">
                     <button
                         id="toggleDetailFilterBtn"
@@ -406,7 +420,7 @@
             </div>
 
             <!-- ========================================== -->
-            <!-- 2. 中段：ステータス＆表示切替コントロール -->
+            <!-- 2. 中段：ステータス＆表示切替コントロールバー -->
             <!-- ========================================== -->
             <div class="bg-white rounded-2xl px-3 py-2.5 sm:px-5 sm:py-3.5 border border-orange-200 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
                 <!-- 左側：該当件数 ＋ 終了済みを隠すスイッチ -->
@@ -425,7 +439,7 @@
                     </label>
                 </div>
 
-                <!-- 右側：リスト表示 / カレンダー表示 切り替えタブ -->
+                <!-- 右側：リスト表示 / カレンダー表示 切り替えピルタブ -->
                 <div class="inline-flex rounded-full bg-orange-50 p-1 border border-custom-orange shadow-sm ml-auto sm:ml-0" role="group" aria-label="表示形式の切り替え">
                     <button id="listViewBtn" type="button" aria-pressed="true" class="px-3 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full bg-custom-orange text-white transition duration-200 flex items-center gap-1.5">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -481,18 +495,33 @@
                     </div>
                 </div>
 
-                <!-- カレンダー表示コンテナ（PCの場合は初期表示（スマホはリスト表示）） -->
+                <!-- カレンダー表示コンテナ（PC初期表示） -->
                 <div id="event-calendar" class="hidden min-h-80">
                     <p class="text-gray-500 text-center text-xl font-medium py-8">イベントデータを読み込み中...</p>
                 </div>
             </div>
         </section>
 
-       
+        <!-- サイト紹介セクション（案2：意味のまとまりごとにinline-blockで自然な改行位置を制御） -->
+        <section class="w-full max-w-6xl px-3 py-6 sm:p-8 mb-8">
+            <h3 class="text-xl sm:text-3xl font-bold text-custom-orange mb-3 text-center">私たちのサイトについて</h3>
+            <p class="text-sm sm:text-lg leading-loose text-custom-orange text-center font-medium font-readable max-w-xl mx-auto">
+                <span class="inline-block">ちばイベントカレンダーは、</span><span class="inline-block">千葉の様々なイベント情報が</span><span class="inline-block">すぐに見つかるサイトです。</span><br class="hidden sm:inline">
+                <span class="inline-block">ぜひお気に入りのイベントを見つけて、</span><span class="inline-block">お出かけを楽しんでください！</span>
+            </p>
+        </section>
 
-       
+        <!-- フッターセクション -->
+        <footer class="w-full max-w-6xl bg-gray-900 text-white shadow-xl rounded-2xl p-5 text-center mt-4 mb-4">
+            <p class="mb-2 text-sm sm:text-base font-readable">&copy; <span id="copyrightYear">2026</span> 千葉イベントカレンダー. All rights reserved.</p>
+            <div class="flex justify-center space-x-6 text-xs sm:text-sm font-readable">
+                <a href="#" class="text-gray-400 hover:text-white transition duration-300 hover:underline">プライバシーポリシー</a>
+                <a href="#" class="text-gray-400 hover:text-white transition duration-300 hover:underline">利用規約</a>
+            </div>
+        </footer>
+    </div>
 
-    <!-- イベント詳細ポップアップ（ゴシック体＋カタマリ改行＋スリム余白） -->
+    <!-- イベント詳細ポップアップ（案1：ゴシック体＋案2：カタマリ改行＋案4：スリム余白） -->
     <div id="eventModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalEventTitle">
         <div class="modal-content text-left">
             <!-- 1. イベントタイトル -->
@@ -518,7 +547,7 @@
                 </button>
             </div>
 
-            <!-- 4. 日時バー（開始日時と終了日時をカタマリごとに改行制御） -->
+            <!-- 4. 日時バー（案2：開始日時と終了日時をカタマリごとに改行制御） -->
             <div id="modalDateTimeBox" class="bg-orange-50 border border-orange-200 rounded-xl p-2.5 sm:p-3 mb-2.5">
                 <div class="text-[11px] font-bold text-custom-orange mb-0.5">日時</div>
                 <p id="modalEventDateTimeRange" class="text-xs sm:text-sm font-bold font-readable text-gray-800 leading-relaxed"></p>
@@ -552,7 +581,7 @@
 
             <!-- 8. 下部アクションボタン（有効なボタンだけ自動レイアウト・全幅活用） -->
             <div id="modalActionButtonsWrapper" class="space-y-2 pt-1">
-                <!-- 上段中央：公式（どうなリンクでも共通表記（公式）） -->
+                <!-- 上段中央：公式（公式サイト・Instagram共通表記） -->
                 <div id="modalOfficialSiteRow" class="flex justify-center">
                     <a id="modalOfficialSiteBtn" href="#" target="_blank" rel="noopener noreferrer" class="w-4/5 sm:w-2/3 py-2.5 px-4 rounded-xl bg-custom-orange hover:bg-opacity-90 active:scale-95 text-white font-bold text-xs sm:text-sm text-center shadow-sm transition flex items-center justify-center gap-1.5">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
@@ -573,7 +602,7 @@
                     </a>
                 </div>
 
-                <!-- 最下段：閉じるボタン-->
+                <!-- 最下段：閉じるボタン（タイトルに被らずスマホで押しやすい配置） -->
                 <div class="pt-1.5">
                     <button id="modalBottomCloseBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-bold text-xs sm:text-sm transition flex items-center justify-center">
                         閉じる
@@ -583,7 +612,7 @@
         </div>
     </div>
 
-    <!-- 画像全画面表示ポップアップ -->
+    <!-- 画像表示ポップアップ -->
     <div id="imageDisplayModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="イベント画像プレビュー">
         <div class="modal-content !p-0 flex items-center justify-center w-full h-full">
             <button class="modal-close-button" id="closeImageModal" type="button" aria-label="画像を閉じる">&times;</button>
@@ -849,7 +878,7 @@
             { value: 'オンライン開催', label: 'オンライン' }
         ];
 
-        // カテゴリ定義（複数重ねがけ OR検索）
+        // カテゴリ定義（複数重ねがけ OR検索対応）
         const CATEGORY_OPTIONS = [
             {
                 id: 'all',
@@ -1338,7 +1367,7 @@
                     topRow.appendChild(endedBadge);
                 }
 
-                // 2段目：タイトル（カード横幅いっぱいで1行固定・絶対に改行なし）
+                // 2段目：タイトル（カード横幅いっぱいで1行固定・改行なし）
                 const titleEl = document.createElement('h4');
                 titleEl.className = 'text-base sm:text-lg font-extrabold text-gray-900 leading-snug truncate';
                 titleEl.textContent = event['タイトル'] || 'タイトルなし';
@@ -1370,7 +1399,7 @@
 
                 leftInfoCol.appendChild(textPart);
 
-                // 常時2行分確保し、最大2つまで1行ずつハッシュタグを表示
+                // 常時2行分の高さを確保し、最大2つまで1行ずつハッシュタグを表示
                 const tagContainer = document.createElement('div');
                 tagContainer.className = 'flex flex-col justify-end gap-1 min-h-[2.75rem] pt-1 font-readable';
                 const tags = event['おすすめ']
@@ -1386,7 +1415,7 @@
 
                 middleRow.appendChild(leftInfoCol);
 
-                // 右側サムネイル（画像比率を自動判定し見切れなく表示）
+                // 右側サムネイル（縦長・横長・正方形の比率を自動判定し見切れなく表示）
                 const thumbUrl = resolveEventImageUrl(event['画像']);
                 if (thumbUrl) {
                     const thumbBox = document.createElement('div');
@@ -1595,7 +1624,7 @@
             const eventCalendarDiv = document.getElementById('event-calendar');
             const dataSourceNotice = document.getElementById('dataSourceNotice');
 
-            const gasWebAppUrl = 'ここにGASURLをセット';
+            const gasWebAppUrl = 'https://script.google.com/macros/s/AKfycbxHUxFv9sF6QGlbmSDIrMFz8USEiXAu83zBv8DukwAFBFpVerjpXdSXMqAgmyFcnWLQXA/exec';
 
             const applyLoadedEvents = (events, isFallback) => {
                 allEvents = [...events].sort((a, b) => new Date(a['日時']) - new Date(b['日時']));
@@ -1620,7 +1649,7 @@
                 }
                 applyLoadedEvents(data, false);
             } catch (_) {
-                // GAS未接続中はテストデータを自動表示
+                // プレビュー環境やオフライン時はテストデータを自動適用
                 if (Array.isArray(SAMPLE_TEST_EVENTS) && SAMPLE_TEST_EVENTS.length > 0) {
                     applyLoadedEvents(SAMPLE_TEST_EVENTS, true);
                 } else {
@@ -1640,7 +1669,7 @@
         const modalImageContent = document.getElementById('modalImageContent');
         let currentModalEvent = null;
 
-        // Google Drive URLをサムネイルURLへ変換
+        // Google Drive URLをサムネイルURLへ安全に変換
         function resolveEventImageUrl(rawUrl) {
             if (!rawUrl || rawUrl === 'なし') return '';
             const trimmed = String(rawUrl).trim();
@@ -1662,7 +1691,7 @@
             return '';
         }
 
-        // 日時フォーマット（開始〜終了をカタマリごとに分けて不自然な位置で切れないよう整形）
+        // 案2：日時フォーマット（開始〜終了をカタマリごとに分けて不自然な位置で切れないよう整形）
         function getModalDateTimeParts(event) {
             const startRaw = event['日時'];
             const endRaw = event['終了日時'];
@@ -1711,7 +1740,7 @@
             return parts.endPart ? `${parts.startPart} 〜 ${parts.endPart}` : parts.startPart;
         }
 
-        // 有効な文字列値かチェック（「なし」「未定」とかは空扱い）
+        // 有効な文字列値かチェック（「なし」「未定」等は空扱い）
         function getCleanValue(val) {
             if (val === null || val === undefined) return '';
             const s = String(val).trim();
@@ -1977,7 +2006,7 @@
             eventModal.classList.add('show');
         }
 
-        // Web Share APIまたはクリップボードコピー（千葉イベントカレンダーの個別URLを共有）
+        // スマホ標準共有シート（Web Share API）またはクリップボードコピー（千葉イベントカレンダーの個別URLを共有）
         async function handleShareCurrentEvent() {
             if (!currentModalEvent) return;
             const shareBtnLabel = document.getElementById('modalShareBtnLabel');
@@ -2017,7 +2046,7 @@
                 document.body.removeChild(tempTextarea);
 
                 if (shareBtnLabel) {
-                    shareBtnLabel.textContent = 'URLコピー完了だぜ！';
+                    shareBtnLabel.textContent = 'URLコピー完了！';
                     setTimeout(() => {
                         shareBtnLabel.textContent = '共有';
                     }, 2000);
@@ -2051,8 +2080,18 @@
             modalImageContent.onerror = null;
         }
 
-  
-
+        // 現在のページに対応するナビゲーションリンクをハイライト
+        function highlightCurrentPageNav() {
+            const currentPath = window.location.pathname.split('/').pop();
+            const navHome = document.getElementById('navHome');
+            const navSubmit = document.getElementById('navSubmit');
+            [navHome, navSubmit].forEach(nav => nav && nav.classList.remove('nav-active-green'));
+            if (currentPath === 'saikyou.html' || currentPath === '') {
+                navHome && navHome.classList.add('nav-active-green');
+            } else if (currentPath === 'betupe-zi.html') {
+                navSubmit && navSubmit.classList.add('nav-active-green');
+            }
+        }
 
         // ==========================================
         // 初期化＆イベントリスナー登録
